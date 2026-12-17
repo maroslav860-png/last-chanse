@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+  <head><meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A NEW TIME — Отель</title>
+    <link rel="stylesheet" href="/globalCSS/glava.css">
+    <link rel="stylesheet" href="/globalCSS/header.css">
+    <link rel="stylesheet" href="/globalCSS/about.css">
+    <link rel="stylesheet" href="/globalCSS/nomera.css">
+    <script src="/globalJS/glava.js" defer></script>
+    <script src="/globalJS/nomera.js" defer></script>
+    <% if (user && user.role !== "admin") { %><script src="/globalJS/header.js" defer></script><% } %>
+    
+  </head>
+  <body>
+    <%- include("header") %>
+    <main>
+      <%- include("about") %>
+      <%- include("nomera") %>
+    </main>
+    <nav class="section-navigation" aria-label="Переключение между разделами">
+      <button class="section-navigation__button" type="button" data-direction="up" aria-label="Предыдущий раздел" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"></path></svg>
+      </button>
+      <button class="section-navigation__button" type="button" data-direction="down" aria-label="Следующий раздел">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6"></path></svg>
+      </button>
+    </nav>
+    
+  </body>
+</html>

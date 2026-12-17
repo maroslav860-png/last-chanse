@@ -1,0 +1,44 @@
+import { readData } from "../services/storage.js";
+import { getSiteUrl } from "../services/urls.js";
+
+export function loadUser(req, _res, next) {
+  if (!req.session.userId) return next();
+
+  const user = readData("users").find(({ id }) => id === req.session.userId);
+  if (user) {
+    req.user = {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role || "client",
+      lastName: user.lastName || "",
+      firstName: user.firstName || "",
+      patronymic: user.patronymic || "",
+      birthDate: user.birthDate || "",
+      phone: user.phone || "",
+      avatar: user.avatar || "",
+      createdAt: user.createdAt,
+    };
+  } else {
+    delete req.session.userId;
+  }
+  next();
+}
+
+export function requireAuth(req, res, next) {
+  if (req.user) return next();
+  res.redirect(`/login?next=${encodeURIComponent(req.originalUrl)}`);
+}
+
+export function requireCustomer(req, res, next) {
+  if (req.user?.role === "admin") {
+    return res.status(403).send("Бронирование недоступно для администратора");
+  }
+  requireAuth(req, res, next);
+}
+
+export function requireAdmin(req, res, next) {
+  if (!req.user) return res.redirect(`${getSiteUrl(req)}/login`);
+  if (req.user.role === "admin") return next();
+  res.status(403).send("Доступ разрешён только администратору");
+}

@@ -1,0 +1,76 @@
+
+
+<section class="rooms-section" id="rooms" aria-labelledby="rooms-heading">
+  <h1 class="rooms-section__heading" id="rooms-heading">Номера и цены</h1>
+  <p class="rooms-section__intro">Выберите номер, чтобы посмотреть подробное описание.</p>
+
+  <div class="rooms-grid">
+    <% rooms.forEach((room) => { %>
+      <a class="room-card" href="/rooms/<%= room.id %>" aria-label="Подробнее: <%= room.name %>">
+        <img class="room-card__image" src="<%= room.image %>" alt="Номер «<%= room.name %>»" loading="lazy">
+        <div class="room-card__content">
+          <h2 class="room-card__title"><%= room.name %></h2>
+          <p class="room-card__summary"><%= room.summary %></p>
+          <div class="room-card__facts">
+            <span><%= room.area %> м²</span>
+            <span>до <%= room.guests %> гостей</span>
+          </div>
+          <div class="room-card__footer">
+            <span class="room-card__price"><%= room.price.toLocaleString("ru-RU") %> ₽ <small>/ ночь</small></span>
+            <span class="room-card__more">Подробнее →</span>
+          </div>
+        </div>
+      </a>
+    <% }) %>
+  </div>
+
+  <% if (user && user.role !== "admin") { %>
+    <form class="rooms-booking" id="rooms-booking" method="post" action="/booking">
+      <h2 class="rooms-booking__title">Выберите даты и номер</h2>
+      <div class="rooms-booking__fields">
+        <div class="rooms-booking__field">
+          <label for="rooms-check-in">Заезд</label>
+          <input id="rooms-check-in" name="checkIn" type="date" required>
+        </div>
+        <div class="rooms-booking__field">
+          <label for="rooms-check-out">Выезд</label>
+          <input id="rooms-check-out" name="checkOut" type="date" required>
+        </div>
+        <div class="rooms-booking__field">
+          <label for="rooms-room">Номер</label>
+          <select id="rooms-room" name="roomId">
+            <% rooms.forEach((room) => { %>
+              <option value="<%= room.id %>" data-price="<%= room.price %>"><%= room.name %> — <%= room.price.toLocaleString("ru-RU") %> ₽ / ночь</option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="rooms-booking__field">
+          <label for="rooms-adults">Взрослые</label>
+          <select id="rooms-adults" name="adults">
+            <option value="1">1 взрослый</option>
+            <option value="2" selected>2 взрослых</option>
+            <option value="3">3 взрослых</option>
+            <option value="4">4 взрослых</option>
+          </select>
+        </div>
+        <div class="rooms-booking__field">
+          <label for="rooms-children">Дети</label>
+          <select id="rooms-children" name="children">
+            <option value="0" selected>Без детей</option>
+            <option value="1">1 ребёнок</option>
+            <option value="2">2 ребёнка</option>
+            <option value="3">3 ребёнка</option>
+          </select>
+        </div>
+      </div>
+      <input type="hidden" name="guests" value="2">
+      <div class="rooms-booking__summary">
+        <div class="rooms-booking__total">
+          Итоговая стоимость
+          <strong data-rooms-total><%= rooms[0].price.toLocaleString("ru-RU") %> ₽</strong>
+        </div>
+        <button class="rooms-booking__submit" type="submit">Оформить бронь</button>
+      </div>
+    </form>
+  <% } %>
+</section>

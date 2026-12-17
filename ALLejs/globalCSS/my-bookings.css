@@ -1,0 +1,106 @@
+* { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: #f2f0e9;
+        color: #24211d;
+        font-family: Arial, sans-serif;
+      }
+      .my-bookings {
+        max-width: 1000px;
+        margin: 40px auto;
+        padding: 0 24px;
+      }
+      .my-bookings__title {
+        margin: 0 0 8px;
+        font-size: clamp(30px, 5vw, 46px);
+      }
+      .my-bookings__welcome {
+        margin: 0 0 24px;
+        color: #6e675a;
+      }
+      .my-bookings__message,
+      .my-bookings__empty {
+        padding: 16px;
+        border: 1px solid #d8d0bc;
+        border-radius: 10px;
+        background: #fff;
+      }
+      .my-bookings__message {
+        margin-bottom: 18px;
+        border-color: #b7d8b3;
+        background: #edf7ec;
+        color: #39743a;
+        font-weight: 700;
+      }
+      .booking-card {
+        display: grid;
+        grid-template-columns: 150px 1fr auto;
+        gap: 20px;
+        align-items: center;
+        margin-bottom: 16px;
+        padding: 18px;
+        border: 1px solid #ded8c9;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 10px 24px rgb(55 48 35 / 6%);
+      }
+      .booking-card__image {
+        width: 150px;
+        height: 120px;
+        border-radius: 8px;
+        object-fit: cover;
+      }
+      .booking-card__name {
+        margin: 0 0 10px;
+        font-size: 22px;
+        text-transform: uppercase;
+      }
+      .booking-card__details {
+        display: grid;
+        gap: 6px;
+        color: #615b50;
+        font-size: 14px;
+      }
+      .booking-card__details strong {
+        color: #302819;
+      }
+      .booking-card__actions {
+        display: grid;
+        justify-items: end;
+        gap: 12px;
+      }
+      .booking-card__status {
+        color: #39743a;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .booking-card__status--cancelled {
+        color: #a52d20;
+      }
+      .booking-card__cancel {
+        padding: 10px 14px;
+        border: 1px solid #c78d83;
+        border-radius: 7px;
+        background: #fff;
+        color: #9c3025;
+        font: 700 13px Arial, sans-serif;
+        cursor: pointer;
+      }
+      .booking-card__cancel:hover,
+      .booking-card__cancel:focus-visible {
+        background: #fff0ee;
+      }
+      .my-bookings__back {
+        display: inline-block;
+        margin-top: 12px;
+        color: #5b4a22;
+        font-weight: 700;
+      }
+      @media (max-width: 680px) {
+        .my-bookings { margin: 28px auto; padding: 0 16px; }
+        .booking-card { grid-template-columns: 88px 1fr; gap: 14px; padding: 14px; }
+        .booking-card__image { width: 88px; height: 88px; }
+        .booking-card__name { font-size: 18px; }
+        .booking-card__actions { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+      }

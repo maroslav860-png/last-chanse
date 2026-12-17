@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7fb">
+    <title>Панель управления — A NEW TIME</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <a class="brand" href="#overview" aria-label="A New Time — главная">
+          <span class="brand-mark">A</span>
+          <span class="brand-copy"><strong>A NEW TIME</strong><small>HOTEL MANAGEMENT</small></span>
+        </a>
+
+        <div class="sidebar-label">МЕНЮ</div>
+        <nav class="main-nav" aria-label="Главная навигация">
+          <button class="nav-link is-active" data-page="overview" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Обзор</span>
+          </button>
+          <button class="nav-link" data-page="bookings" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+            <span>Бронирования</span><span class="nav-count" id="navBookingCount">0</span>
+          </button>
+          <button class="nav-link" data-page="rooms" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M3 10h18v11M7 7h2M12 7h1M7 14h2M12 14h1M7 18h2M12 18h1M17 14h4M17 18h4"/></svg>
+            <span>Номера</span>
+          </button>
+          <button class="nav-link" data-page="guests" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6"/></svg>
+            <span>Гости</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="help-card">
+            <span class="help-icon">?</span>
+            <strong>Нужна помощь?</strong>
+            <p>Мы всегда готовы помочь с настройкой панели.</p>
+            <a href="mailto:support@anewtime.example">Связаться с нами <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="sidebar-user">
+            <span class="avatar avatar--dark">АИ</span>
+            <span class="sidebar-user-copy"><strong>Александр Иванов</strong><small>Администратор</small></span>
+            <button class="more-button" type="button" aria-label="Меню профиля">···</button>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Открыть меню" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="breadcrumbs"><span>Панель управления</span><span class="crumb-separator">/</span><strong id="currentPageLabel">Обзор</strong></div>
+          <div class="topbar-actions">
+            <span class="today-label" id="todayLabel"></span>
+            <button class="icon-button notification-button" type="button" aria-label="Уведомления">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+              <i></i>
+            </button>
+            <span class="avatar avatar--light">АИ</span>
+          </div>
+        </header>
+
+        <div class="page-wrap">
+          <section class="page-section is-visible" id="page-overview" data-title="Обзор">
+            <div class="page-heading">
+              <div><p class="eyebrow" id="overviewDate"></p><h1>Добро пожаловать, Александр <span class="wave">✦</span></h1><p class="heading-subtitle">Вот что происходит в вашем отеле сегодня.</p></div>
+              <button class="button button--primary" data-open-room type="button"><span class="button-plus">＋</span> Добавить номер</button>
+            </div>
+
+            <div class="stats-grid">
+              <article class="stat-card">
+                <div class="stat-top"><span class="stat-icon stat-icon--blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M3 10h18v11M7 7h2M12 7h1M7 14h2M12 14h1M17 14h4M17 18h4"/></svg></span><span class="trend trend--up">↗ 12.5%</span></div>
+                <p class="stat-label">Всего номеров</p><div class="stat-value" id="statRooms">—</div><p class="stat-note">В отеле</p>
+              </article>
+              <article class="stat-card">
+                <div class="stat-top"><span class="stat-icon stat-icon--purple"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><span class="trend trend--up">↗ 8.2%</span></div>
+                <p class="stat-label">Бронирования</p><div class="stat-value" id="statBookings">—</div><p class="stat-note">За этот месяц</p>
+              </article>
+              <article class="stat-card">
+                <div class="stat-top"><span class="stat-icon stat-icon--green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><span class="trend trend--up">↗ 18.7%</span></div>
+                <p class="stat-label">Доход за месяц</p><div class="stat-value" id="statRevenue">—</div><p class="stat-note">По активным броням</p>
+              </article>
+              <article class="stat-card">
+                <div class="stat-top"><span class="stat-icon stat-icon--orange"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6"/></svg></span><span class="trend trend--up">↗ 4.3%</span></div>
+                <p class="stat-label">Новые гости</p><div class="stat-value" id="statGuests">—</div><p class="stat-note">За этот месяц</p>
+              </article>
+            </div>
+
+            <div class="dashboard-grid">
+              <section class="panel revenue-panel">
+                <div class="panel-heading"><div><h2>Доход отеля</h2><p>Динамика дохода за последние 7 месяцев</p></div><button class="select-button" type="button">Последние 7 месяцев <span>⌄</span></button></div>
+                <div class="chart-summary"><strong id="chartRevenue">—</strong><span class="chart-caption">Общий доход</span><span class="trend trend--up">↗ 18.7%</span></div>
+                <div class="chart-wrap" role="img" aria-label="График дохода отеля с января по июль">
+                  <div class="chart-y-labels"><span>₽ 600k</span><span>₽ 450k</span><span>₽ 300k</span><span>₽ 150k</span><span>₽ 0</span></div>
+                  <svg class="revenue-chart" viewBox="0 0 700 220" preserveAspectRatio="none" aria-hidden="true">
+                    <defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#6b70e8" stop-opacity=".2"/><stop offset="100%" stop-color="#6b70e8" stop-opacity="0"/></linearGradient></defs>
+                    <path class="chart-gridline" d="M0 10H700M0 58H700M0 106H700M0 154H700M0 202H700"/>
+                    <path class="chart-area" d="M0 150 C40 139 55 146 100 124 S170 137 200 111 S260 119 300 88 S365 111 400 75 S460 93 500 64 S560 80 600 42 S655 56 700 22V202H0Z"/>
+                    <path class="chart-line" d="M0 150 C40 139 55 146 100 124 S170 137 200 111 S260 119 300 88 S365 111 400 75 S460 93 500 64 S560 80 600 42 S655 56 700 22"/>
+                    <circle class="chart-dot" cx="700" cy="22" r="5"/>
+                  </svg>
+                </div>
+                <div class="chart-x-labels"><span>Янв</span><span>Фев</span><span>Мар</span><span>Апр</span><span>Май</span><span>Июн</span><span>Июл</span></div>
+              </section>
+              <section class="panel occupancy-panel">
+                <div class="panel-heading"><div><h2>Загрузка отеля</h2><p>Текущая занятость номеров</p></div><button class="dots-button" type="button" aria-label="Дополнительные действия">···</button></div>
+                <div class="occupancy-content">
+                  <div class="donut-chart"><div class="donut-inner"><strong id="occupancyValue">—</strong><span>загрузка</span></div></div>
+                  <div class="occupancy-legend"><div><i class="legend-dot legend-dot--blue"></i><span>Занято</span><strong id="occupiedRooms">—</strong></div><div><i class="legend-dot legend-dot--gray"></i><span>Свободно</span><strong id="availableRooms">—</strong></div><div><i class="legend-dot legend-dot--purple"></i><span>На уборке</span><strong>3</strong></div></div>
+                </div>
+                <div class="occupancy-footer"><span>Всего номеров</span><strong id="occupancyTotal">—</strong></div>
+              </section>
+            </div>
+
+            <section class="panel bookings-panel">
+              <div class="panel-heading panel-heading--table"><div><h2>Последние бронирования</h2><p>Последние поступившие заявки от гостей</p></div><button class="text-button" data-go-page="bookings" type="button">Все бронирования <span>→</span></button></div>
+              <div class="table-scroll"><table><thead><tr><th>ГОСТЬ</th><th>НОМЕР</th><th>ЗАЕЗД — ВЫЕЗД</th><th>СТОИМОСТЬ</th><th>СТАТУС</th><th></th></tr></thead><tbody id="recentBookings"></tbody></table></div>
+            </section>
+            <p class="demo-note"><span>ⓘ</span> Демо-режим: изменения сохраняются только в этом браузере.</p>
+          </section>
+
+          <section class="page-section" id="page-bookings" data-title="Бронирования">
+            <div class="page-heading"><div><p class="eyebrow">УПРАВЛЕНИЕ ОТЕЛЕМ</p><h1>Бронирования</h1><p class="heading-subtitle">Отслеживайте заезды, выезды и статусы броней.</p></div></div>
+            <section class="panel full-panel">
+              <div class="list-toolbar"><div class="filter-tabs" role="group" aria-label="Фильтр бронирований"><button class="filter-tab is-selected" data-filter="all" type="button">Все</button><button class="filter-tab" data-filter="Подтверждено" type="button">Подтверждены</button><button class="filter-tab" data-filter="Ожидает" type="button">Ожидают</button><button class="filter-tab" data-filter="Отменено" type="button">Отменены</button></div><label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="bookingSearch" type="search" placeholder="Поиск по гостям"></label></div>
+              <div class="table-scroll"><table><thead><tr><th>ГОСТЬ</th><th>НОМЕР</th><th>ЗАЕЗД — ВЫЕЗД</th><th>ГОСТИ</th><th>СТОИМОСТЬ</th><th>СТАТУС</th><th></th></tr></thead><tbody id="allBookings"></tbody></table></div>
+              <div class="empty-state" id="bookingEmpty" hidden>Бронирования не найдены.</div>
+            </section>
+          </section>
+
+          <section class="page-section" id="page-rooms" data-title="Номера">
+            <div class="page-heading"><div><p class="eyebrow">УПРАВЛЕНИЕ ОТЕЛЕМ</p><h1>Номера</h1><p class="heading-subtitle">Управляйте категориями и доступностью номеров.</p></div><button class="button button--primary" data-open-room type="button"><span class="button-plus">＋</span> Добавить номер</button></div>
+            <div class="rooms-grid" id="roomsGrid"></div>
+            <p class="demo-note"><span>ⓘ</span> Демо-режим: изменения сохраняются только в этом браузере.</p>
+          </section>
+
+          <section class="page-section" id="page-guests" data-title="Гости">
+            <div class="page-heading"><div><p class="eyebrow">УПРАВЛЕНИЕ ОТЕЛЕМ</p><h1>Гости</h1><p class="heading-subtitle">Список гостей, которые бронировали номера.</p></div></div>
+            <section class="panel full-panel"><div class="list-toolbar"><div><h2 class="section-title">Все гости</h2><p class="section-description">Контактные данные из бронирований</p></div><label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="guestSearch" type="search" placeholder="Поиск по гостям"></label></div><div class="table-scroll"><table><thead><tr><th>ГОСТЬ</th><th>ЭЛЕКТРОННАЯ ПОЧТА</th><th>БРОНИРОВАНИЙ</th><th>ПОСЛЕДНИЙ ЗАЕЗД</th></tr></thead><tbody id="guestsTable"></tbody></table></div><div class="empty-state" id="guestEmpty" hidden>Гости не найдены.</div></section>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <div class="modal-backdrop" id="roomModal" hidden>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="roomModalTitle">
+        <div class="modal-heading"><div><p class="eyebrow">КАТАЛОГ НОМЕРОВ</p><h2 id="roomModalTitle">Добавить номер</h2></div><button class="modal-close" id="closeRoomModal" type="button" aria-label="Закрыть">×</button></div>
+        <form id="roomForm">
+          <label class="form-field">Название номера<input name="name" placeholder="Например, Люкс с видом на море" required maxlength="60"></label>
+          <div class="form-row"><label class="form-field">Цена за ночь, ₽<input name="price" type="number" min="1" placeholder="8500" required></label><label class="form-field">Площадь, м²<input name="area" type="number" min="1" placeholder="32" required></label></div>
+          <label class="form-field">Вместимость, гостей<input name="guests" type="number" min="1" max="20" value="2" required></label>
+          <div class="modal-actions"><button class="button button--secondary" id="cancelRoom" type="button">Отмена</button><button class="button button--primary" type="submit">Добавить номер</button></div>
+        </form>
+      </section>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

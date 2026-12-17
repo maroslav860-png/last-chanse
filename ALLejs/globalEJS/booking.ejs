@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+  <head><meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Бронирование — A NEW TIME</title>
+    <link rel="stylesheet" href="/globalCSS/booking.css">
+    
+  </head>
+  <body>
+    <main class="booking-page">
+      <section class="booking-card">
+        <h1>Бронирование номера</h1>
+        <form class="booking-form" action="/booking" method="post">
+          <% if (error) { %><p class="booking-message"><%= error %></p><% } %>
+          <% if (success) { %><p class="booking-message booking-message--success"><%= success %></p><% } %>
+          <div class="booking-field booking-field--wide">
+            <label for="roomId">Номер</label>
+            <select id="roomId" name="roomId" required>
+              <% rooms.forEach((room) => { %>
+                <option value="<%= room.id %>"><%= room.name %> — <%= room.price.toLocaleString("ru-RU") %> ₽ / ночь</option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="booking-field">
+            <label for="checkIn">Заезд</label>
+            <input id="checkIn" name="checkIn" type="date" required>
+          </div>
+          <div class="booking-field">
+            <label for="checkOut">Выезд</label>
+            <input id="checkOut" name="checkOut" type="date" required>
+          </div>
+          <div class="booking-field booking-field--wide">
+            <label for="guests">Количество гостей</label>
+            <input id="guests" name="guests" type="number" min="1" max="6" value="2" required>
+          </div>
+          <button class="booking-submit" type="submit">Подтвердить бронь</button>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>

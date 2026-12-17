@@ -1,0 +1,107 @@
+
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <div class="site-header__logo">
+      <img src="/images/icon/hotel.png" alt="Логотип отеля">
+    </div>
+
+    <nav class="site-header__nav" aria-label="Основная навигация">
+      <a href="<%= siteUrl %>/#about">Об отеле</a>
+      <a href="<%= siteUrl %>/#rooms">Номера и цены</a>
+      <% if (user && user.role !== "admin") { %><a href="/my-bookings">Бронирования</a><% } %>
+      <% if (user && user.role === "admin") { %><a href="<%= adminPanelUrl %>">Админ-панель</a><% } %>
+      <a href="<%= siteUrl %>/contacts">Контакты</a>
+    </nav>
+
+    <div class="site-header__actions">
+      <% if (user) { %>
+        <a class="site-header__login" href="<%= user.role === "admin" ? adminPanelUrl : `${siteUrl}/account` %>">Личный кабинет</a>
+        <form action="<%= siteUrl %>/logout" method="post" style="display: contents;">
+          <button class="site-header__login" type="submit">Выйти</button>
+        </form>
+      <% } else { %>
+        <a class="site-header__book" href="/login">Вход</a>
+        <a class="site-header__register" href="/register">Регистрация</a>
+      <% } %>
+      <% if (user && user.role !== "admin") { %>
+        <button class="site-header__book" type="button" data-scroll-booking>Забронировать</button>
+      <% } %>
+    </div>
+  </div>
+</header>
+
+<% if (user && user.role !== "admin") { %>
+  <div class="booking-modal" data-booking-modal aria-hidden="true">
+    <section class="booking-modal__panel" role="dialog" aria-modal="true" aria-labelledby="booking-title">
+      <header class="booking-modal__header">
+        <h2 class="booking-modal__title" id="booking-title">Бронирование номеров</h2>
+        <div class="booking-calendar__nav">
+          <button type="button" data-calendar-prev aria-label="Предыдущий месяц">‹</button>
+          <button type="button" data-calendar-next aria-label="Следующий месяц">›</button>
+          <button class="booking-modal__close" type="button" data-close-booking aria-label="Закрыть">×</button>
+        </div>
+      </header>
+      <form id="booking-form">
+        <div class="booking-modal__fields">
+          <div class="booking-modal__field">
+            <label for="booking-check-in">Заезд</label>
+            <input id="booking-check-in" name="checkIn" type="date" required>
+          </div>
+          <div class="booking-modal__field">
+            <label for="booking-check-out">Выезд</label>
+            <input id="booking-check-out" name="checkOut" type="date" required>
+          </div>
+          <div class="booking-modal__field">
+            <label for="booking-adults">Взрослые</label>
+            <select id="booking-adults" name="adults">
+              <option value="1">1 взрослый</option>
+              <option value="2" selected>2 взрослых</option>
+              <option value="3">3 взрослых</option>
+              <option value="4">4 взрослых</option>
+            </select>
+          </div>
+          <div class="booking-modal__field">
+            <label for="booking-children">Дети</label>
+            <select id="booking-children" name="children">
+              <option value="0" selected>Без детей</option>
+              <option value="1">1 ребёнок</option>
+              <option value="2">2 ребёнка</option>
+              <option value="3">3 ребёнка</option>
+            </select>
+          </div>
+        </div>
+        <input type="hidden" name="roomId" value="standart">
+        <div class="booking-calendar__legend" aria-label="Обозначения календаря">
+          <span><i class="is-green"></i>Свободно</span>
+          <span><i class="is-red"></i>Занято</span>
+        </div>
+        <div class="booking-calendar" data-booking-calendar></div>
+        <div class="booking-rooms" data-booking-rooms>
+          <button class="booking-room is-selected" type="button" data-room-id="standart" data-room-price="4500">
+            <img src="/images/standatr/i%20(2).webp" alt="Стандарт">
+            <span><strong>Стандарт</strong><small>4 500 ₽ / ночь</small></span>
+          </button>
+          <button class="booking-room" type="button" data-room-id="premium" data-room-price="7200">
+            <img src="/images/premium/i%20(4).webp" alt="Премиум">
+            <span><strong>Премиум</strong><small>7 200 ₽ / ночь</small></span>
+          </button>
+          <button class="booking-room" type="button" data-room-id="lux" data-room-price="11800">
+            <img src="/images/lux/i%20(6).webp" alt="Люкс">
+            <span><strong>Люкс</strong><small>11 800 ₽ / ночь</small></span>
+          </button>
+        </div>
+        <div class="booking-modal__message" data-booking-message></div>
+        <footer class="booking-modal__footer">
+          <div class="booking-modal__total">
+            Итоговая стоимость
+            <strong data-booking-total>4 500 ₽</strong>
+          </div>
+          <button class="booking-modal__submit" type="submit">Оформить бронь</button>
+        </footer>
+      </form>
+    </section>
+  </div>
+
+  
+<% } %>

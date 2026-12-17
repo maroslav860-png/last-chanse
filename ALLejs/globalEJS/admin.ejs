@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru">
+  <head><meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ-панель — A NEW TIME</title>
+    <link rel="stylesheet" href="/globalCSS/admin.css">
+    <link rel="stylesheet" href="/globalCSS/header.css">
+    <script src="/globalJS/admin.js" defer></script>
+    <% if (user && user.role !== "admin") { %><script src="/globalJS/header.js" defer></script><% } %>
+    
+  </head>
+  <body>
+    <%- include("header") %>
+    <main class="admin">
+      <h1>Админ-панель</h1>
+      <p class="admin__subtitle">Управление номерами, пользователями и бронированиями.</p>
+      <% if (created) { %><p class="admin__message">Номер успешно добавлен.</p><% } %>
+
+      <div class="admin__grid">
+        <div>
+          <section class="admin-card">
+            <h2>Добавить номер</h2>
+            <form class="admin-form" action="/admin/rooms" method="post">
+              <label>Название
+                <input name="name" required>
+              </label>
+              <div class="admin-form__row">
+                <label>Цена за ночь, ₽
+                  <input name="price" type="number" min="1" required>
+                </label>
+                <label>Площадь, м²
+                  <input name="area" type="number" min="1" required>
+                </label>
+                <label>Гостей
+                  <input name="guests" type="number" min="1" max="20" value="2" required>
+                </label>
+              </div>
+              <label>Фотографии номера
+                <span class="room-photo-picker">
+                  <label class="room-photo-add" for="roomPhotos" aria-label="Добавить фотографии">+</label>
+                  <input id="roomPhotos" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+                  <span>
+                    <span class="room-photo-list" id="roomPhotoList"></span>
+                    <span class="room-photo-limit">До 20 фотографий, до 4 МБ каждая</span>
+                  </span>
+                </span>
+                <input id="roomImage" name="image" type="hidden" value="">
+                <input id="roomPhotosData" name="photos" type="hidden" value="[]">
+              </label>
+              <label>Краткое описание
+                <input name="summary">
+              </label>
+              <label>Полное описание
+                <textarea name="description"></textarea>
+              </label>
+              <label>Удобства через запятую
+                <input name="amenities" placeholder="Wi-Fi, Кондиционер, Балкон">
+              </label>
+              <button type="submit">Добавить номер</button>
+            </form>
+          </section>
+
+          <section class="admin-card">
+            <h2>Пользователи: <%= users.length %></h2>
+            <% users.forEach((item) => { %>
+              <div class="booking-row">
+                <div><strong><%= item.name %></strong><small><%= item.email %></small></div>
+                <span class="status"><%= item.role === "admin" ? "Администратор" : "Клиент" %></span>
+              </div>
+            <% }) %>
+          </section>
+        </div>
+
+        <div>
+          <section class="admin-card">
+            <h2>Каталог номеров</h2>
+            <% if (rooms.length === 0) { %><p>Номеров пока нет.</p><% } %>
+            <% rooms.forEach((room) => { %>
+              <div class="room-row">
+                <img src="<%= room.image %>" alt="<%= room.name %>">
+                <div><strong><%= room.name %></strong><small><%= room.area %> м² · до <%= room.guests %> гостей · <%= room.price.toLocaleString("ru-RU") %> ₽</small></div>
+                <form action="/admin/rooms/<%= encodeURIComponent(room.id) %>/delete" method="post" onsubmit="return confirm('Удалить номер?')">
+                  <button class="delete-button" type="submit">Удалить</button>
+                </form>
+              </div>
+            <% }) %>
+          </section>
+
+          <section class="admin-card">
+            <h2>Все бронирования</h2>
+            <% if (bookings.length === 0) { %><p>Бронирований пока нет.</p><% } %>
+            <% bookings.forEach((booking) => { %>
+              <div class="booking-row">
+                <div>
+                  <strong><%= booking.user ? booking.user.name : "Пользователь" %> — <%= booking.room ? booking.room.name : "Номер" %></strong>
+                  <small><%= booking.checkIn %> — <%= booking.checkOut %></small>
+                </div>
+                <span class="status <%= booking.status === "cancelled" ? "status--cancelled" : "" %>">
+                  <%= booking.status === "cancelled" ? "Отменено" : "Активно" %>
+                </span>
+              </div>
+            <% }) %>
+          </section>
+        </div>
+      </div>
+    </main>
+    
+  </body>
+</html>

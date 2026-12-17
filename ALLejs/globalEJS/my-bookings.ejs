@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+  <head><meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои бронирования — A NEW TIME</title>
+    <link rel="stylesheet" href="/globalCSS/my-bookings.css">
+    <link rel="stylesheet" href="/globalCSS/header.css">
+    <% if (user && user.role !== "admin") { %><script src="/globalJS/header.js" defer></script><% } %>
+    
+  </head>
+  <body>
+    <%- include("header") %>
+    <main class="my-bookings">
+      <h1 class="my-bookings__title">Мои бронирования</h1>
+      <p class="my-bookings__welcome">Бронирования для <strong><%= user.name %></strong></p>
+
+      <% if (cancelled) { %>
+        <p class="my-bookings__message" role="status">Бронирование отменено.</p>
+      <% } %>
+      <% if (created) { %>
+        <p class="my-bookings__message" role="status">Бронь успешно оформлена.</p>
+      <% } %>
+
+      <% if (bookings.length === 0) { %>
+        <p class="my-bookings__empty">У вас пока нет бронирований.</p>
+      <% } else { %>
+        <% bookings.forEach((booking) => { %>
+          <article class="booking-card">
+            <% if (booking.room) { %>
+              <img class="booking-card__image" src="<%= booking.room.image %>" alt="Номер «<%= booking.room.name %>»">
+            <% } %>
+            <div class="booking-card__info">
+              <h2 class="booking-card__name"><%= booking.room ? booking.room.name : "Номер" %></h2>
+              <div class="booking-card__details">
+                <span>Имя: <strong><%= user.name %></strong></span>
+                <span>Заезд: <strong><%= new Date(`${booking.checkIn}T00:00:00Z`).toLocaleDateString("ru-RU", { timeZone: "UTC" }) %></strong></span>
+                <span>Выезд: <strong><%= new Date(`${booking.checkOut}T00:00:00Z`).toLocaleDateString("ru-RU", { timeZone: "UTC" }) %></strong></span>
+                <span>Гости: <strong><%= booking.adults %> взрослых, <%= booking.children %> детей</strong></span>
+                <span>Стоимость: <strong><%= booking.totalPrice.toLocaleString("ru-RU") %> ₽</strong> (<%= booking.nights %> ноч.)</span>
+              </div>
+            </div>
+            <div class="booking-card__actions">
+              <% if (booking.status === "cancelled") { %>
+                <span class="booking-card__status booking-card__status--cancelled">Отменено</span>
+              <% } else { %>
+                <span class="booking-card__status">Подтверждено</span>
+                <form action="/my-bookings/<%= encodeURIComponent(booking.id) %>/cancel" method="post" onsubmit="return confirm('Отменить это бронирование?')">
+                  <button class="booking-card__cancel" type="submit">Отменить</button>
+                </form>
+              <% } %>
+            </div>
+          </article>
+        <% }) %>
+      <% } %>
+
+      <a class="my-bookings__back" href="/#rooms">← Выбрать номер</a>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ru">
+  <head><meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= room.name %> — Номера и цены</title>
+    <link rel="stylesheet" href="/globalCSS/nomer.css">
+    <link rel="stylesheet" href="/globalCSS/header.css">
+    <script src="/globalJS/nomer.js" defer></script>
+    <% if (user && user.role !== "admin") { %><script src="/globalJS/header.js" defer></script><% } %>
+    
+  </head>
+  <body>
+    <%- include("header") %>
+    <main class="room-detail">
+      <a class="room-detail__back" href="/#rooms">← Все номера</a>
+      <div class="room-detail__layout">
+        <div class="room-detail__photos<%= room.photos.length === 1 ? " room-detail__photos--single" : "" %>" data-room-gallery data-gallery-photos="<%= JSON.stringify(room.photos) %>">
+          <% room.photos.forEach((photo, index) => { %>
+            <% if (index < 5) { %>
+              <% if (index === 4) { %>
+                <div class="room-detail__photo-wrap">
+                  <img class="room-detail__photo" src="<%= photo %>" alt="<%= room.name %> — фото <%= index + 1 %>" data-gallery-index="<%= index %>">
+                  <button class="room-detail__more" type="button" data-open-gallery="<%= index %>">
+                    <% if (room.photos.length > 5) { %>+<%= room.photos.length - 5 %> <% } %>Показать все
+                  </button>
+                </div>
+              <% } else { %>
+                <img class="room-detail__photo" src="<%= photo %>" alt="<%= room.name %> — фото <%= index + 1 %>" data-gallery-index="<%= index %>">
+              <% } %>
+            <% } %>
+          <% }) %>
+        </div>
+        <section>
+          <h1 class="room-detail__title"><%= room.name %></h1>
+          <p class="room-detail__description"><%= room.description %></p>
+          <p class="room-detail__price"><%= room.price.toLocaleString("ru-RU") %> ₽ <small>/ ночь</small></p>
+          <div class="room-detail__facts">
+            <span>Площадь: <%= room.area %> м²</span>
+            <span>Гостей: до <%= room.guests %></span>
+          </div>
+          <h2>В номере</h2>
+          <ul class="room-detail__amenities">
+            <% room.amenities.forEach((amenity) => { %>
+              <li><%= amenity %></li>
+            <% }) %>
+          </ul>
+          <% if (user && user.role !== "admin" && !ownReview) { %>
+            <button class="room-detail__book" type="button" data-open-room-booking="<%= room.id %>">Забронировать</button>
+          <% } %>
+        </section>
+      </div>
+      <section class="room-reviews" id="reviews" aria-labelledby="room-reviews-heading">
+        <h2 class="room-reviews__heading" id="room-reviews-heading">Отзывы гостей</h2>
+        <% if (reviews.length) { %>
+          <div class="room-reviews__summary" aria-label="Средняя оценка: <%= ratingAverage.toFixed(1) %> из 5">
+            <div class="room-reviews__score">
+              <%= ratingAverage.toFixed(1) %>
+              <small>из 5</small>
+            </div>
+            <div class="room-reviews__summary-info">
+              <div class="room-reviews__stars-summary" aria-hidden="true">
+                <% for (let star = 1; star <= 5; star++) { %><%= star <= Math.round(ratingAverage) ? "★" : "☆" %><% } %>
+              </div>
+              <span class="room-reviews__count"><%= reviews.length %> <%= reviews.length === 1 ? "отзыв" : (reviews.length < 5 ? "отзыва" : "отзывов") %></span>
+            </div>
+          </div>
+        <% } else { %>
+          <div class="room-reviews__empty">
+            <span class="room-reviews__empty-stars" aria-hidden="true">☆☆☆☆☆</span>
+            <strong>Пока нет отзывов. Будьте первым!</strong>
+          </div>
+        <% } %>
+        <% if (reviewCreated) { %>
+          <p class="room-reviews__message" role="status">Спасибо! Ваш отзыв опубликован.</p>
+        <% } %>
+        <% if (reviewUpdated) { %>
+          <p class="room-reviews__message" role="status">Ваш отзыв обновлён.</p>
+        <% } %>
+        <% if (user && user.role !== "admin" && !ownReview) { %>
+          <form class="room-reviews__form" action="/rooms/<%= encodeURIComponent(room.id) %>/reviews" method="post">
+            <label>Ваша оценка</label>
+            <div class="room-reviews__rating" role="radiogroup" aria-label="Оценка от 1 до 5 звёзд">
+              <% for (let rating = 5; rating >= 1; rating--) { %>
+                <input id="room-rating-<%= rating %>" name="rating" type="radio" value="<%= rating %>" required>
+                <label for="room-rating-<%= rating %>" aria-label="<%= rating %> из 5 звёзд">★</label>
+              <% } %>
+            </div>
+            <label for="room-review-comment">Комментарий</label>
+            <textarea id="room-review-comment" name="comment" maxlength="1000" required placeholder="Расскажите о вашем впечатлении"></textarea>
+            <button class="room-reviews__submit" type="submit">Опубликовать отзыв</button>
+          </form>
+        <% } else if (!user) { %>
+          <p><a href="/login?next=%2Frooms%2F<%= encodeURIComponent(room.id) %>%23reviews">Войдите, чтобы оставить отзыв.</a></p>
+        <% } %>
+        <% if (reviews.length) { %>
+          <div class="room-reviews__list">
+            <% reviews.forEach((review) => { %>
+              <article class="room-reviews__item">
+                <div class="room-reviews__meta">
+                  <div class="room-reviews__author-wrap">
+                    <span class="room-reviews__avatar" aria-hidden="true">
+                      <% if (review.authorAvatar) { %>
+                        <img src="<%= review.authorAvatar %>" alt="">
+                      <% } else { %>
+                        <%= (review.authorName || "П").charAt(0).toUpperCase() %>
+                      <% } %>
+                    </span>
+                    <span class="room-reviews__author"><%= review.authorName %></span>
+                    <% if (user && review.userId === user.id) { %>
+                      <span class="room-reviews__you" aria-label="Ваш отзыв">
+                        <span class="room-reviews__you-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="8" r="3"></circle>
+                            <path d="M5.5 19c.8-3.7 3-5.5 6.5-5.5s5.7 1.8 6.5 5.5"></path>
+                          </svg>
+                        </span>
+                        <span>Вы</span>
+                      </span>
+                    <% } %>
+                  </div>
+                  <time class="room-reviews__date" datetime="<%= review.createdAt %>"><%= new Date(review.createdAt).toLocaleDateString("ru-RU") %></time>
+                  <% if (user && user.role === "admin") { %>
+                    <form action="<%= adminServerUrl %>/rooms/<%= encodeURIComponent(room.id) %>/reviews/<%= encodeURIComponent(review.id) %>/delete" method="post" onsubmit="return confirm('Удалить этот комментарий?')">
+                      <button class="room-reviews__delete" type="submit">Удалить</button>
+                    </form>
+                  <% } else if (user && review.userId === user.id) { %>
+                    <div class="room-reviews__actions">
+                      <button class="room-reviews__edit" type="button" data-edit-review="<%= review.id %>">Редактировать</button>
+                    </div>
+                  <% } %>
+                </div>
+                <div class="room-reviews__stars" data-review-view-stars="<%= review.id %>" aria-label="Оценка: <%= review.rating %> из 5">
+                  <% for (let star = 1; star <= 5; star++) { %><span><%= star <= review.rating ? "★" : "☆" %></span><% } %>
+                </div>
+                <p class="room-reviews__comment" data-review-view-comment="<%= review.id %>"><%= review.comment %></p>
+                <% if (user && review.userId === user.id) { %>
+                  <form class="room-reviews__edit-form" data-edit-form="<%= review.id %>" action="/rooms/<%= encodeURIComponent(room.id) %>/reviews" method="post">
+                    <label>Оценка</label>
+                    <div class="room-reviews__rating" role="radiogroup" aria-label="Изменить оценку">
+                      <% for (let rating = 5; rating >= 1; rating--) { %>
+                        <input id="edit-room-rating-<%= review.id %>-<%= rating %>" name="rating" type="radio" value="<%= rating %>" <%= review.rating === rating ? "checked" : "" %> required>
+                        <label for="edit-room-rating-<%= review.id %>-<%= rating %>" aria-label="<%= rating %> из 5 звёзд">★</label>
+                      <% } %>
+                    </div>
+                    <label for="edit-room-comment-<%= review.id %>">Комментарий</label>
+                    <textarea id="edit-room-comment-<%= review.id %>" name="comment" maxlength="1000" required><%= review.comment %></textarea>
+                    <div class="room-reviews__edit-buttons">
+                      <button class="room-reviews__submit" type="submit">Сохранить</button>
+                      <button class="room-reviews__edit" type="button" data-cancel-review="<%= review.id %>">Отмена</button>
+                    </div>
+                  </form>
+                <% } %>
+              </article>
+            <% }) %>
+          </div>
+        <% } %>
+      </section>
+    </main>
+    <div class="room-gallery-modal" data-gallery-modal aria-hidden="true" role="dialog" aria-modal="true" aria-label="Просмотр фотографий номера">
+      <button class="room-gallery-modal__close" type="button" data-gallery-close aria-label="Закрыть">×</button>
+      <button class="room-gallery-modal__prev" type="button" data-gallery-prev aria-label="Предыдущее фото">‹</button>
+      <img class="room-gallery-modal__image" data-gallery-image alt="<%= room.name %>">
+      <button class="room-gallery-modal__next" type="button" data-gallery-next aria-label="Следующее фото">›</button>
+      <span class="room-gallery-modal__counter" data-gallery-counter></span>
+    </div>
+  </body>
+</html>

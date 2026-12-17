@@ -1,0 +1,70 @@
+body {
+        margin: 0;
+        min-height: 100vh;
+        background: #f2f0e9;
+        color: #24211d;
+        font-family: Arial, sans-serif;
+      }
+      .booking-page {
+        max-width: 720px;
+        margin: 56px auto;
+        padding: 0 24px;
+      }
+      .booking-card {
+        padding: 36px;
+        border: 1px solid #ded8c9;
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 20px 50px rgb(55 48 35 / 10%);
+      }
+      .booking-card h1 { margin: 0 0 28px; }
+      .booking-form {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+      }
+      .booking-field {
+        display: grid;
+        gap: 8px;
+      }
+      .booking-field--wide { grid-column: 1 / -1; }
+      .booking-field label { font-size: 14px; font-weight: 700; }
+      .booking-field input,
+      .booking-field select {
+        height: 48px;
+        padding: 0 12px;
+        border: 1px solid #c9c3b6;
+        border-radius: 8px;
+        background: #fff;
+        font: inherit;
+      }
+      .booking-message {
+        grid-column: 1 / -1;
+        margin: 0;
+        padding: 12px;
+        border-radius: 8px;
+        background: #fff0ee;
+        color: #a52d20;
+      }
+      .booking-message--success {
+        background: #edf7ec;
+        color: #39743a;
+      }
+      .booking-submit {
+        grid-column: 1 / -1;
+        height: 52px;
+        border: 0;
+        border-radius: 8px;
+        background: #f1c04e;
+        color: #111;
+        font: 700 15px Arial, sans-serif;
+        cursor: pointer;
+      }
+      @media (max-width: 640px) {
+        .booking-page { margin: 24px auto; }
+        .booking-card { padding: 24px 18px; }
+        .booking-form { grid-template-columns: 1fr; }
+        .booking-field--wide,
+        .booking-message,
+        .booking-submit { grid-column: 1; }
+      }

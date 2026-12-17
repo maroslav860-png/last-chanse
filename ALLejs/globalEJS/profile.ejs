@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+  <head><meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой профиль — A NEW TIME</title>
+    <link rel="stylesheet" href="/globalCSS/profile.css">
+    <link rel="stylesheet" href="/globalCSS/header.css">
+    <script src="/globalJS/profile.js" defer></script>
+    <% if (user && user.role !== "admin") { %><script src="/globalJS/header.js" defer></script><% } %>
+    
+  </head>
+  <body>
+    <%- include("header") %>
+    <main class="profile">
+      <h1 class="profile__title">Мой профиль</h1>
+      <% if (saved) { %><p class="profile__message" role="status">Профиль успешно сохранён.</p><% } %>
+
+      <div class="profile__layout">
+        <aside class="profile-card profile-card--identity">
+          <div class="profile__avatar">
+            <% if (profileUser.avatar) { %>
+              <img id="avatarPreview" src="<%= profileUser.avatar %>" alt="Аватар пользователя">
+            <% } else { %>
+              <span class="profile__avatar-placeholder" id="avatarPlaceholder"><%= (profileUser.firstName || profileUser.name || "Г").charAt(0).toUpperCase() %></span>
+              <img id="avatarPreview" style="display:none" alt="Аватар пользователя">
+            <% } %>
+            <button class="profile__avatar-add" id="avatarAdd" type="button" aria-label="Добавить фото профиля" title="Добавить фото профиля">+</button>
+          </div>
+          <p class="profile__avatar-label">Фото профиля</p>
+          <h2 class="profile__name"><%= [profileUser.lastName, profileUser.firstName, profileUser.patronymic].filter(Boolean).join(" ") || profileUser.name %></h2>
+          <p class="profile__email"><%= profileUser.email %></p>
+          <div class="profile__stats">
+            <div class="profile__stat"><strong><%= activeCount %></strong><span>Активные</span></div>
+            <div class="profile__stat"><strong><%= completedCount %></strong><span>Завершённые</span></div>
+            <div class="profile__stat"><strong><%= totalSpent.toLocaleString("ru-RU") %> ₽</strong><span>Потрачено</span></div>
+          </div>
+        </aside>
+
+        <section class="profile-card profile-card--form">
+          <h2>Личные данные</h2>
+          <form class="profile-form" action="/profile" method="post">
+            <div class="profile-form__row">
+              <label>Фамилия
+                <input name="lastName" value="<%= profileUser.lastName || "" %>" autocomplete="family-name" required>
+              </label>
+              <label>Имя
+                <input name="firstName" value="<%= profileUser.firstName || "" %>" autocomplete="given-name" required>
+              </label>
+            </div>
+            <div class="profile-form__row">
+              <label>Отчество
+                <input name="patronymic" value="<%= profileUser.patronymic || "" %>" autocomplete="additional-name">
+              </label>
+              <label>Дата рождения
+                <span class="birth-date" id="birthDatePicker">
+                  <span class="birth-date__control">
+                    <input class="birth-date__input" id="birthDateDisplay" type="text" placeholder="ДД.ММ.ГГГГ" value="" readonly aria-haspopup="dialog" aria-expanded="false" aria-controls="birthDateCalendar">
+                    <button class="birth-date__toggle" id="birthDateToggle" type="button" aria-label="Открыть календарь даты рождения" aria-expanded="false" aria-controls="birthDateCalendar">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
+                    </button>
+                  </span>
+                  <input id="birthDateValue" name="birthDate" type="hidden" value="<%= profileUser.birthDate || "" %>">
+                  <div class="birth-date__calendar" id="birthDateCalendar" role="dialog" aria-label="Календарь даты рождения" hidden>
+                    <div class="birth-date__head">
+                      <button class="birth-date__nav" id="birthDatePrev" type="button" aria-label="Предыдущий месяц">‹</button>
+                      <select class="birth-date__select" id="birthDateMonth" aria-label="Месяц"></select>
+                      <select class="birth-date__select" id="birthDateYear" aria-label="Год"></select>
+                      <button class="birth-date__nav" id="birthDateNext" type="button" aria-label="Следующий месяц">›</button>
+                    </div>
+                    <div class="birth-date__week" aria-hidden="true">
+                      <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+                    </div>
+                    <div class="birth-date__days" id="birthDateDays"></div>
+                  </div>
+                </span>
+              </label>
+            </div>
+            <div class="profile-form__row">
+              <label>Телефон
+                <input name="phone" type="tel" value="<%= profileUser.phone || "" %>" autocomplete="tel" placeholder="+7 (999) 000-00-00">
+              </label>
+              <label>Электронная почта
+                <input value="<%= profileUser.email %>" disabled>
+              </label>
+            </div>
+            <input class="profile-form__avatar" id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden aria-label="Выбрать фото профиля">
+            <input id="avatarData" name="avatar" type="hidden" value="<%= profileUser.avatar || "" %>">
+            <button class="profile-form__submit" type="submit">Сохранить профиль</button>
+          </form>
+        </section>
+      </div>
+
+      <section class="profile-card profile-history">
+        <div class="profile-history__head">
+          <h2>История бронирований</h2>
+          <a class="profile-history__link" href="/my-bookings">Все бронирования →</a>
+        </div>
+        <% if (bookings.length === 0) { %>
+          <p class="profile-history__empty">У вас пока нет бронирований.</p>
+        <% } else { %>
+          <% bookings.slice(0, 5).forEach((booking) => { %>
+            <article class="history-row">
+              <% if (booking.room) { %><img src="<%= booking.room.image %>" alt="<%= booking.room.name %>"><% } %>
+              <div>
+                <strong><%= booking.room ? booking.room.name : "Номер" %></strong>
+                <small><%= booking.checkIn %> — <%= booking.checkOut %> · Гостей: <%= booking.guests %></small>
+              </div>
+              <span class="history-status <%= booking.status === "cancelled" ? "history-status--cancelled" : "" %>">
+                <%= booking.status === "cancelled" ? "Отменено" : "Активно" %>
+              </span>
+            </article>
+          <% }) %>
+        <% } %>
+      </section>
+    </main>
+    
+  </body>
+</html>
