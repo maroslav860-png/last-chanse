@@ -192,6 +192,16 @@ td { padding: 11px 12px; border-top: 1px solid #f1f2f6; color: #737689; font-siz
 .form-field input:focus, .form-field textarea:focus { border-color: #c3a15e; box-shadow: 0 0 0 3px #f5eedf; }
 .form-field input::placeholder, .form-field textarea::placeholder { color: #b4aa96; }
 .field-hint { color: #9b927f; font-size: 9px; font-weight: 400; }
+.photo-picker { margin: 4px 0 15px; }
+.photo-picker__heading { display: grid; gap: 5px; margin-bottom: 9px; color: #655b49; font-size: 11px; font-weight: 600; }
+.photo-picker__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; }
+.photo-picker__add, .photo-picker__preview { position: relative; display: grid; width: 100%; aspect-ratio: 1; place-items: center; overflow: hidden; border: 1px dashed #cbb98e; border-radius: 9px; background: #faf6ed; color: #8c7543; }
+.photo-picker__add { align-content: center; gap: 3px; cursor: pointer; font: inherit; }
+.photo-picker__add > span { font-size: 25px; line-height: 1; }
+.photo-picker__add small { font-size: 9px; }
+.photo-picker__preview img { width: 100%; height: 100%; object-fit: cover; }
+.photo-picker__remove { position: absolute; top: 4px; right: 4px; display: grid; width: 22px; height: 22px; place-items: center; border: 0; border-radius: 50%; background: rgba(36,32,25,.75); color: #fff; cursor: pointer; font-size: 15px; line-height: 1; }
+.photo-picker__input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 21px; }
 .toast { position: fixed; z-index: 60; right: 24px; bottom: 22px; padding: 11px 15px; border-radius: 8px; background: #332d22; color: #fffdf8; font-size: 11px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: .2s ease; }

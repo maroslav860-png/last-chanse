@@ -150,8 +150,20 @@
           <label class="form-field">Название номера<input name="name" placeholder="Например, Люкс с видом на море" required maxlength="60"></label>
           <div class="form-row"><label class="form-field">Цена за ночь, ₽<input name="price" type="number" min="1" placeholder="8500" required></label><label class="form-field">Площадь, м²<input name="area" type="number" min="1" placeholder="32" required></label></div>
           <label class="form-field">Вместимость, гостей<input name="guests" type="number" min="1" max="20" value="2" required></label>
-          <label class="form-field">Ссылка на главное фото<input name="image" type="text" inputmode="url" autocomplete="url" placeholder="https://сайт.ru/номер.jpg или /images/standatr/фото.webp"></label>
-          <label class="form-field">Дополнительные фото <span class="field-hint">По одной ссылке на строку, до 7 ссылок</span><textarea name="photos" rows="3" placeholder="https://сайт.ru/номер-2.jpg&#10;/images/standatr/другое-фото.webp"></textarea></label>
+          <label class="form-field">Краткое описание<textarea name="summary" rows="2" maxlength="200" placeholder="Например, просторный номер с видом на город"></textarea></label>
+          <label class="form-field">Полное описание<textarea name="description" rows="4" maxlength="2000" placeholder="Расскажите о номере, кроватях, виде из окна и других особенностях"></textarea></label>
+          <label class="form-field">Удобства <span class="field-hint">Перечислите через запятую</span><input name="amenities" maxlength="1000" placeholder="Wi-Fi, Кондиционер, Балкон"></label>
+          <label class="form-field">Ссылка на главное фото <span class="field-hint">Необязательно, если загружаете фото ниже</span><input name="image" type="text" inputmode="url" autocomplete="url" placeholder="https://сайт.ru/номер.jpg или /images/standatr/фото.webp"></label>
+          <label class="form-field">Дополнительные ссылки на фото <span class="field-hint">По одной ссылке на строку</span><textarea name="photos" rows="2" placeholder="https://сайт.ru/номер-2.jpg&#10;/images/standatr/другое-фото.webp"></textarea></label>
+          <div class="photo-picker">
+            <div class="photo-picker__heading"><span>Загрузить фотографии</span><span class="field-hint">JPG, PNG или WebP · до 4 МБ каждое · максимум 20 фото</span></div>
+            <div class="photo-picker__grid" id="roomPhotoPreview">
+              <button class="photo-picker__add" id="addRoomPhoto" type="button" aria-label="Добавить фотографии">
+                <span aria-hidden="true">＋</span><small>Добавить фото</small>
+              </button>
+            </div>
+            <input id="roomPhotosInput" class="photo-picker__input" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+          </div>
           <div class="modal-actions"><button class="button button--secondary" id="cancelRoom" type="button">Отмена</button><button class="button button--primary" type="submit">Добавить номер</button></div>
         </form>
       </section>

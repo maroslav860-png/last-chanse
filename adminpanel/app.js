@@ -8,6 +8,8 @@
   let toastTimer;
   let bookingRequestSequence = 0;
   let guestRequestSequence = 0;
+  let selectedRoomPhotos = [];
+  let roomPhotoObjectUrls = [];
 
   const byId = (id) => document.getElementById(id);
   const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
@@ -89,7 +91,7 @@
       <article class="room-card">
         ${renderRoomPhotos(room)}
         <div class="room-card-content">
-          <div class="room-card-top"><div><h3>${escapeHtml(room.name)}</h3><p>Комфорт и стиль для вашего отдыха</p></div><span class="status status--${room.hasBookingToday ? "pending" : "confirmed"}">${room.hasBookingToday ? "Есть бронь сегодня" : "Нет брони сегодня"}</span></div>
+          <div class="room-card-top"><div><h3>${escapeHtml(room.name)}</h3><p>${escapeHtml(room.summary || "Комфорт и стиль для вашего отдыха")}</p></div><span class="status status--${room.hasBookingToday ? "pending" : "confirmed"}">${room.hasBookingToday ? "Есть бронь сегодня" : "Нет брони сегодня"}</span></div>
           <div class="room-price">${escapeHtml(money(room.price))}<small> / ночь</small></div>
           <div class="room-card-footer"><span>Категория номера</span><button class="room-delete" type="button" data-delete-room="${escapeHtml(room.id)}">Удалить</button></div>
         </div>
@@ -249,6 +251,26 @@
   function closeModal() {
     byId("roomModal").hidden = true;
     byId("roomForm").reset();
+    selectedRoomPhotos = [];
+    byId("roomPhotosInput").value = "";
+    renderRoomPhotoPreviews();
+  }
+
+  function renderRoomPhotoPreviews() {
+    roomPhotoObjectUrls.forEach((url) => URL.revokeObjectURL(url));
+    roomPhotoObjectUrls = [];
+    const preview = byId("roomPhotoPreview");
+    preview.innerHTML = selectedRoomPhotos.map((file, index) => {
+      const url = URL.createObjectURL(file);
+      roomPhotoObjectUrls.push(url);
+      return `<div class="photo-picker__preview">
+        <img src="${url}" alt="Выбранное фото ${index + 1}">
+        <button class="photo-picker__remove" type="button" data-remove-room-photo="${index}" aria-label="Удалить фото ${index + 1}">×</button>
+      </div>`;
+    }).join("") + `<button class="photo-picker__add" id="addRoomPhoto" type="button" aria-label="Добавить фотографии">
+      <span aria-hidden="true">＋</span><small>Добавить фото</small>
+    </button>`;
+    byId("addRoomPhoto").addEventListener("click", () => byId("roomPhotosInput").click());
   }
 
   document.querySelectorAll(".nav-link").forEach((button) => button.addEventListener("click", () => navigate(button.dataset.page)));
@@ -263,6 +285,22 @@
   byId("roomModal").addEventListener("click", (event) => {
     if (event.target === byId("roomModal")) closeModal();
   });
+  byId("addRoomPhoto").addEventListener("click", () => byId("roomPhotosInput").click());
+  byId("roomPhotosInput").addEventListener("change", (event) => {
+    const files = [...event.currentTarget.files];
+    const validTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+    const validFiles = files.filter((file) => validTypes.has(file.type) && file.size > 0 && file.size <= 4 * 1024 * 1024);
+    if (validFiles.length !== files.length) {
+      showToast("Выберите JPG, PNG или WebP размером не более 4 МБ.");
+    }
+    const remaining = 20 - selectedRoomPhotos.length;
+    if (validFiles.length > remaining) {
+      showToast("Можно добавить не более 20 фотографий.");
+    }
+    selectedRoomPhotos = [...selectedRoomPhotos, ...validFiles.slice(0, remaining)];
+    renderRoomPhotoPreviews();
+    event.currentTarget.value = "";
+  });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !byId("roomModal").hidden) closeModal();
   });
@@ -274,26 +312,38 @@
     const area = Number(data.get("area"));
     const guests = Number(data.get("guests"));
     const image = String(data.get("image") || "").trim();
-    const photos = String(data.get("photos") || "")
+    const photoLinks = String(data.get("photos") || "")
       .split(/\r?\n/)
       .map((photo) => photo.trim())
       .filter(Boolean);
+    const summary = String(data.get("summary") || "").trim();
+    const description = String(data.get("description") || "").trim();
+    const amenities = String(data.get("amenities") || "").trim();
     if (!name || !Number.isFinite(price) || price <= 0 || !Number.isFinite(area) || area <= 0 || !Number.isInteger(guests) || guests < 1 || guests > 20) {
       showToast("Проверьте название, цену, площадь и вместимость номера.");
       return;
     }
-    if ((image && !isImageLink(image)) || photos.some((photo) => !isImageLink(photo))) {
+    if ((image && !isImageLink(image)) || photoLinks.some((photo) => !isImageLink(photo))) {
       showToast("Укажите для фото ссылку, начинающуюся с / или https://.");
       return;
     }
-    if (photos.length > 7) {
-      showToast("Можно добавить не более 7 дополнительных фото.");
+    if (Number(Boolean(image)) + photoLinks.length + selectedRoomPhotos.length > 20) {
+      showToast("Можно добавить не более 20 фотографий.");
       return;
     }
     try {
+      const uploadedPhotos = await Promise.all(selectedRoomPhotos.map((file) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error(`Не удалось прочитать файл «${file.name}».`));
+        reader.readAsDataURL(file);
+      })));
       await api("/api/admin/rooms", {
         method: "POST",
-        body: JSON.stringify({ name, price, area, guests, image, photos }),
+        body: JSON.stringify({
+          name, price, area, guests, image, photos: [...photoLinks, ...uploadedPhotos],
+          summary, description, amenities,
+        }),
       });
       await Promise.all([refreshRooms(), refreshDashboard()]);
       closeModal();
@@ -314,6 +364,12 @@
   byId("bookingSearch").addEventListener("input", () => refreshBookings().catch(handleApiError));
   byId("guestSearch").addEventListener("input", () => refreshGuests().catch(handleApiError));
   document.addEventListener("click", (event) => {
+    const removePhotoButton = event.target.closest("[data-remove-room-photo]");
+    if (removePhotoButton) {
+      selectedRoomPhotos.splice(Number(removePhotoButton.dataset.removeRoomPhoto), 1);
+      renderRoomPhotoPreviews();
+      return;
+    }
     const confirmButton = event.target.closest("[data-confirm-booking]");
     if (confirmButton) {
       api(`/api/admin/bookings/${encodeURIComponent(confirmButton.dataset.confirmBooking)}`, {
