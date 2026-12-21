@@ -1,3 +1,5 @@
+import path from "node:path";
+import { projectDirectory } from "../config/database.js";
 import { requireAdmin } from "../middleware/auth.js";
 import { readData, writeData } from "../services/storage.js";
 import { getRooms } from "../services/rooms.js";
@@ -5,20 +7,9 @@ import { getRooms } from "../services/rooms.js";
 export function registerAdminRoutes(adminApp) {
   adminApp.get("/", requireAdmin, (_req, res) => res.redirect("/admin"));
 
-  adminApp.get("/admin", requireAdmin, (req, res) => {
-    const users = readData("users");
-    const bookings = readData("bookings").map((booking) => ({
-      ...booking,
-      user: users.find((user) => user.id === booking.userId),
-      room: getRooms().find((room) => room.id === booking.roomId),
-    })).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-
-    res.render("admin", {
-      rooms: getRooms(),
-      users,
-      bookings,
-      created: req.query.created === "1",
-    });
+  adminApp.get("/admin", requireAdmin, (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.sendFile(path.join(projectDirectory, "adminpanel", "index.html"));
   });
 
   adminApp.post("/admin/rooms", requireAdmin, (req, res) => {

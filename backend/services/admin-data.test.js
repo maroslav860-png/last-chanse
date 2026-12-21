@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  filterAdminBookings,
+  formatAdminBooking,
+  getAdminBookingStatus,
+} from "./admin-data.js";
+
+test("formats a stored booking with its guest, room, and legacy status", () => {
+  const booking = formatAdminBooking(
+    {
+      id: "booking-1",
+      userId: "user-1",
+      roomId: "room-1",
+      adults: 2,
+      children: 1,
+      totalPrice: 12000,
+      status: "active",
+    },
+    new Map([["user-1", { name: "Анна", email: "anna@example.com" }]]),
+    new Map([["room-1", { name: "Люкс" }]]),
+  );
+
+  assert.deepEqual(booking, {
+    id: "booking-1",
+    name: "Анна",
+    email: "anna@example.com",
+    roomId: "room-1",
+    roomName: "Люкс",
+    checkIn: "",
+    checkOut: "",
+    guests: 3,
+    price: 12000,
+    status: "Ожидает",
+    createdAt: "",
+  });
+});
+
+test("filters bookings by status and Russian search text", () => {
+  const bookings = [
+    { name: "Анна Петрова", email: "anna@example.com", roomName: "Люкс", status: "Ожидает" },
+    { name: "Иван Смирнов", email: "ivan@example.com", roomName: "Стандарт", status: "Подтверждено" },
+  ];
+
+  assert.deepEqual(
+    filterAdminBookings(bookings, { status: "Ожидает", search: "АННА" }),
+    [bookings[0]],
+  );
+  assert.deepEqual(filterAdminBookings(bookings, { search: "неизвестно" }), []);
+});
+
+test("maps stored booking statuses for the admin panel", () => {
+  assert.equal(getAdminBookingStatus("cancelled"), "Отменено");
+  assert.equal(getAdminBookingStatus("confirmed"), "Подтверждено");
+  assert.equal(getAdminBookingStatus("active"), "Ожидает");
+});

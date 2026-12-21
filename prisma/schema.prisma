@@ -1,0 +1,17 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:../data/hotel.sqlite"
+}
+
+model Record {
+  collection String
+  id         String
+  payload    String
+
+  @@id([collection, id])
+  @@map("records")
+}

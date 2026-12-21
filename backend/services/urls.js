@@ -5,5 +5,5 @@ export function getSiteUrl(req) {
 }
 
 export function getAdminUrl(req) {
-  return `${req.protocol}://${req.hostname}:${adminPort}/admin`;
+  return `${req.protocol}://${req.hostname}:${adminPort}/`;
 }

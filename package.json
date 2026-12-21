@@ -6,17 +6,25 @@
   "scripts": {
     "start": "node backend/server.js",
     "start:adminpanel": "node backend/server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "prisma:generate": "prisma generate",
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@prisma/client": "^6.19.0",
+    "@fontsource-variable/cormorant-garamond": "^5.3.1",
+    "@fontsource-variable/manrope": "^5.3.2",
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^13.2.0",
+    "dotenv": "^18.0.10",
     "ejs": "^7.0.2",
     "express": "^5.3.0",
     "express-session": "^1.19.0"
+  },
+  "devDependencies": {
+    "prisma": "^6.19.0"
   }
 }

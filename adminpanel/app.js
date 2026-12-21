@@ -1,68 +1,69 @@
 (() => {
-  const keys = {
-    bookings: "anewtime-admin-demo-bookings",
-    rooms: "anewtime-admin-demo-rooms",
-  };
-  const dateOffset = (days) => {
-    const date = new Date();
-    date.setDate(date.getDate() + days);
-    return date.toISOString().slice(0, 10);
-  };
-  const initialRooms = [
-    { id: "room-standard", name: "Стандарт", price: 4500, area: 22, guests: 2, available: 12, style: "standard" },
-    { id: "room-premium", name: "Премиум", price: 7200, area: 34, guests: 3, available: 8, style: "premium" },
-    { id: "room-suite", name: "Люкс", price: 11800, area: 48, guests: 4, available: 4, style: "suite" },
-  ];
-  const initialBookings = [
-    { id: "b-1042", name: "Мария Соколова", email: "maria.sokolova@mail.ru", roomId: "room-premium", roomName: "Премиум", checkIn: dateOffset(1), checkOut: dateOffset(5), guests: 2, price: 28800, status: "Подтверждено" },
-    { id: "b-1041", name: "Дмитрий Волков", email: "d.volkov@mail.ru", roomId: "room-standard", roomName: "Стандарт", checkIn: dateOffset(2), checkOut: dateOffset(4), guests: 1, price: 9000, status: "Ожидает" },
-    { id: "b-1040", name: "Анна Петрова", email: "anna.petrova@mail.ru", roomId: "room-suite", roomName: "Люкс", checkIn: dateOffset(3), checkOut: dateOffset(8), guests: 3, price: 59000, status: "Подтверждено" },
-    { id: "b-1039", name: "Иван Смирнов", email: "ivan.smirnov@mail.ru", roomId: "room-standard", roomName: "Стандарт", checkIn: dateOffset(-4), checkOut: dateOffset(-2), guests: 2, price: 9000, status: "Отменено" },
-    { id: "b-1038", name: "Екатерина Орлова", email: "e.orlova@mail.ru", roomId: "room-premium", roomName: "Премиум", checkIn: dateOffset(7), checkOut: dateOffset(10), guests: 2, price: 21600, status: "Подтверждено" },
-  ];
-
-  const load = (key, fallback) => {
-    try {
-      const saved = localStorage.getItem(key);
-      if (!saved) return fallback.map((item) => ({ ...item }));
-      const parsed = JSON.parse(saved);
-      if (!Array.isArray(parsed)) throw new TypeError(`Invalid ${key} data`);
-      return parsed;
-    } catch (error) {
-      console.error(`Не удалось загрузить демо-данные (${key}).`, error);
-      return fallback.map((item) => ({ ...item }));
-    }
-  };
-  let rooms = load(keys.rooms, initialRooms);
-  let bookings = load(keys.bookings, initialBookings);
+  let rooms = [];
+  let bookings = [];
+  let guests = [];
+  let recentBookings = [];
+  let stats = { pendingBookings: 0, revenueHistory: [] };
   let activeFilter = "all";
   let toastTimer;
+  let bookingRequestSequence = 0;
+  let guestRequestSequence = 0;
 
   const byId = (id) => document.getElementById(id);
   const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[character]);
   const money = (value) => `${Number(value || 0).toLocaleString("ru-RU")} ₽`;
+  const shortMoney = (value) => `${Math.round(Number(value || 0) / 1000)}k`;
+  const isImageLink = (value) => {
+    const link = String(value || "").trim();
+    if (!link || link.includes("\\") || link.startsWith("//")) return false;
+    if (link.startsWith("/")) return true;
+    try {
+      const url = new URL(link);
+      return url.protocol === "http:" || url.protocol === "https:";
+    } catch {
+      return false;
+    }
+  };
   const formatDate = (value) => {
     const date = new Date(`${value}T00:00:00`);
     return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("ru-RU", { day: "2-digit", month: "short" }).replace(".", "");
   };
   const initials = (name) => String(name || "").split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase();
-  const persist = () => {
-    try {
-      localStorage.setItem(keys.rooms, JSON.stringify(rooms));
-      localStorage.setItem(keys.bookings, JSON.stringify(bookings));
-    } catch (error) {
-      console.error("Не удалось сохранить демо-данные.", error);
-      showToast("Не удалось сохранить изменения в браузере.");
-    }
-  };
   const showToast = (message) => {
     const toast = byId("toast");
     toast.textContent = message;
     toast.classList.add("is-visible");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 2600);
+  };
+  const api = async (path, options = {}) => {
+    const response = await fetch(path, {
+      credentials: "same-origin",
+      ...options,
+      headers: { "Content-Type": "application/json", ...options.headers },
+    });
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error("Сервер вернул некорректный ответ.");
+    }
+    if (!response.ok) {
+      const error = new Error(result.error || "Не удалось выполнить запрос.");
+      error.status = response.status;
+      error.loginUrl = result.loginUrl;
+      throw error;
+    }
+    return result;
+  };
+  const handleApiError = (error) => {
+    if (error.status === 401 && error.loginUrl) {
+      window.location.assign(error.loginUrl);
+      return;
+    }
+    showToast(error.message);
   };
   const statusClass = (status) => status === "Подтверждено" ? "confirmed" : status === "Ожидает" ? "pending" : "cancelled";
   const bookingRow = (booking, withGuests = false) => `
@@ -77,58 +78,66 @@
     </tr>`;
 
   function renderBookings() {
-    const sorted = [...bookings].reverse();
-    byId("recentBookings").innerHTML = sorted.slice(0, 4).map((booking) => bookingRow(booking)).join("");
-    const query = byId("bookingSearch").value.trim().toLocaleLowerCase("ru");
-    const filtered = sorted.filter((booking) =>
-      (activeFilter === "all" || booking.status === activeFilter) &&
-      `${booking.name} ${booking.email} ${booking.roomName}`.toLocaleLowerCase("ru").includes(query),
-    );
-    byId("allBookings").innerHTML = filtered.map((booking) => bookingRow(booking, true)).join("");
-    byId("bookingEmpty").hidden = filtered.length !== 0;
-    byId("navBookingCount").textContent = String(bookings.filter((booking) => booking.status === "Ожидает").length);
+    byId("recentBookings").innerHTML = recentBookings.map((booking) => bookingRow(booking)).join("");
+    byId("allBookings").innerHTML = bookings.map((booking) => bookingRow(booking, true)).join("");
+    byId("bookingEmpty").hidden = bookings.length !== 0;
+    byId("navBookingCount").textContent = String(stats.pendingBookings);
   }
 
   function renderRooms() {
     byId("roomsGrid").innerHTML = rooms.map((room) => `
       <article class="room-card">
-        <div class="room-art room-art--${escapeHtml(room.style || "standard")}"><span class="room-art-label">${escapeHtml(room.area)} м² · до ${escapeHtml(room.guests)} гостей</span></div>
+        ${renderRoomPhotos(room)}
         <div class="room-card-content">
-          <div class="room-card-top"><div><h3>${escapeHtml(room.name)}</h3><p>Комфорт и стиль для вашего отдыха</p></div><span class="status status--confirmed">Доступен</span></div>
+          <div class="room-card-top"><div><h3>${escapeHtml(room.name)}</h3><p>Комфорт и стиль для вашего отдыха</p></div><span class="status status--${room.hasBookingToday ? "pending" : "confirmed"}">${room.hasBookingToday ? "Есть бронь сегодня" : "Нет брони сегодня"}</span></div>
           <div class="room-price">${escapeHtml(money(room.price))}<small> / ночь</small></div>
-          <div class="room-card-footer"><span>${escapeHtml(room.available ?? 1)} свободно сейчас</span><button class="room-delete" type="button" data-delete-room="${escapeHtml(room.id)}">Удалить</button></div>
+          <div class="room-card-footer"><span>Категория номера</span><button class="room-delete" type="button" data-delete-room="${escapeHtml(room.id)}">Удалить</button></div>
         </div>
       </article>`).join("");
   }
 
+  function renderRoomPhotos(room) {
+    const photos = [...new Set([room.image, ...(Array.isArray(room.photos) ? room.photos : [])]
+      .filter(isImageLink))].slice(0, 5);
+    if (!photos.length) {
+      return `<div class="room-gallery room-gallery--empty"><span>Для номера ещё не добавили фото</span></div>`;
+    }
+
+    return `<div class="room-gallery${photos.length === 1 ? " room-gallery--single" : ""}">
+      ${photos.map((photo, index) => `
+        <a class="room-photo" href="${escapeHtml(photo)}" target="_blank" rel="noopener noreferrer" aria-label="Открыть фото номера «${escapeHtml(room.name)}», ${index + 1}">
+          <img src="${escapeHtml(photo)}" alt="${escapeHtml(room.name)} — фото ${index + 1}" loading="lazy">
+        </a>`).join("")}
+    </div>`;
+  }
+
   function renderGuests() {
-    const guests = new Map();
-    bookings.forEach((booking) => {
-      const guest = guests.get(booking.email) || { name: booking.name, email: booking.email, count: 0, lastVisit: booking.checkIn };
-      guest.count += 1;
-      if (booking.checkIn > guest.lastVisit) guest.lastVisit = booking.checkIn;
-      guests.set(booking.email, guest);
-    });
-    const query = byId("guestSearch").value.trim().toLocaleLowerCase("ru");
-    const filtered = [...guests.values()].filter((guest) => `${guest.name} ${guest.email}`.toLocaleLowerCase("ru").includes(query));
-    byId("guestsTable").innerHTML = filtered.map((guest) => `
+    byId("guestsTable").innerHTML = guests.map((guest) => `
       <tr><td><div class="guest-cell"><span class="guest-avatar">${escapeHtml(initials(guest.name))}</span><strong>${escapeHtml(guest.name)}</strong></div></td>
       <td>${escapeHtml(guest.email)}</td><td>${guest.count}</td><td>${escapeHtml(formatDate(guest.lastVisit))}</td></tr>`).join("");
-    byId("guestEmpty").hidden = filtered.length !== 0;
+    byId("guestEmpty").hidden = guests.length !== 0;
   }
 
   function renderStats() {
-    const active = bookings.filter((booking) => booking.status !== "Отменено");
-    const revenue = active.reduce((sum, booking) => sum + Number(booking.price || 0), 0);
-    const occupied = Math.min(active.length, rooms.reduce((sum, room) => sum + Number(room.available || 1), 0));
-    const total = rooms.reduce((sum, room) => sum + Number(room.available || 1), 0);
-    byId("statRooms").textContent = String(rooms.length);
-    byId("statBookings").textContent = String(bookings.length);
+    const {
+      rooms: roomCount,
+      bookings: bookingCount,
+      revenue,
+      guests: guestCount,
+      occupied,
+      available,
+      total,
+      revenueHistory,
+    } = stats;
+    byId("statRooms").textContent = String(roomCount);
+    byId("statBookings").textContent = String(bookingCount);
     byId("statRevenue").textContent = money(revenue);
-    byId("chartRevenue").textContent = money(revenue);
-    byId("statGuests").textContent = String(new Set(bookings.map((booking) => booking.email)).size);
+    byId("chartRevenue").textContent = money(
+      revenueHistory.reduce((sum, month) => sum + Number(month.revenue || 0), 0),
+    );
+    byId("statGuests").textContent = String(guestCount);
     byId("occupiedRooms").textContent = String(occupied);
-    byId("availableRooms").textContent = String(Math.max(total - occupied, 0));
+    byId("availableRooms").textContent = String(available);
     byId("occupancyTotal").textContent = String(total);
     byId("occupancyValue").textContent = `${total ? Math.round((occupied / total) * 100) : 0}%`;
     const now = new Date();
@@ -137,6 +146,90 @@
     const occupancy = total ? Math.min((occupied / total) * 100, 100) : 0;
     document.querySelector(".donut-chart").style.setProperty("--occupied", `${occupancy}%`);
     document.querySelector(".donut-chart").style.setProperty("--cleaning", `${Math.min(15, 100 - occupancy)}%`);
+    renderRevenueChart(revenueHistory);
+  }
+
+  function renderRevenueChart(history) {
+    const values = history.map((month) => Number(month.revenue || 0));
+    const max = Math.max(...values, 1);
+    const points = values.map((value, index) => ({
+      x: values.length > 1 ? (index / (values.length - 1)) * 700 : 350,
+      y: 202 - (value / max) * 180,
+    }));
+    const line = points.map(({ x, y }, index) => `${index ? "L" : "M"}${x} ${y}`).join(" ");
+    const area = `${line} L700 202 L0 202 Z`;
+    document.querySelector(".chart-line").setAttribute("d", line);
+    document.querySelector(".chart-area").setAttribute("d", area);
+    const lastPoint = points[points.length - 1] || { x: 700, y: 202 };
+    document.querySelector(".chart-dot").setAttribute("cx", String(lastPoint.x));
+    document.querySelector(".chart-dot").setAttribute("cy", String(lastPoint.y));
+    document.querySelectorAll(".chart-x-labels span").forEach((label, index) => {
+      label.textContent = history[index]?.month || "—";
+    });
+    document.querySelectorAll(".chart-y-labels span").forEach((label, index) => {
+      label.textContent = `₽ ${shortMoney(max * (1 - index / 4))}`;
+    });
+  }
+
+  async function refreshDashboard() {
+    const result = await api("/api/admin/dashboard");
+    stats = result.stats;
+    recentBookings = result.recentBookings;
+    renderStats();
+    renderBookings();
+  }
+
+  async function refreshRooms() {
+    const result = await api("/api/admin/rooms");
+    rooms = result.rooms;
+    renderRooms();
+  }
+
+  async function refreshBookings() {
+    const requestSequence = ++bookingRequestSequence;
+    const params = new URLSearchParams({
+      status: activeFilter,
+      search: byId("bookingSearch").value.trim(),
+    });
+    const result = await api(`/api/admin/bookings?${params}`);
+    if (requestSequence !== bookingRequestSequence) return;
+    bookings = result.bookings;
+    renderBookings();
+  }
+
+  async function refreshGuests() {
+    const requestSequence = ++guestRequestSequence;
+    const params = new URLSearchParams({ search: byId("guestSearch").value.trim() });
+    const result = await api(`/api/admin/guests?${params}`);
+    if (requestSequence !== guestRequestSequence) return;
+    guests = result.guests;
+    renderGuests();
+  }
+
+  async function initialize() {
+    const [session, dashboard, roomsResult, bookingsResult, guestsResult] = await Promise.all([
+      api("/api/admin/session"),
+      api("/api/admin/dashboard"),
+      api("/api/admin/rooms"),
+      api("/api/admin/bookings"),
+      api("/api/admin/guests"),
+    ]);
+    const name = session.user.name || session.user.email || "Администратор";
+    const adminInitials = initials(name) || "А";
+    byId("adminName").textContent = name;
+    byId("sidebarAdminName").textContent = name;
+    byId("sidebarAdminEmail").textContent = session.user.email;
+    byId("sidebarAdminInitials").textContent = adminInitials;
+    byId("topbarAdminInitials").textContent = adminInitials;
+    stats = dashboard.stats;
+    recentBookings = dashboard.recentBookings;
+    rooms = roomsResult.rooms;
+    bookings = bookingsResult.bookings;
+    guests = guestsResult.guests;
+    renderStats();
+    renderRooms();
+    renderBookings();
+    renderGuests();
   }
 
   function navigate(page) {
@@ -173,57 +266,74 @@
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !byId("roomModal").hidden) closeModal();
   });
-  byId("roomForm").addEventListener("submit", (event) => {
+  byId("roomForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const name = String(data.get("name") || "").trim();
     const price = Number(data.get("price"));
     const area = Number(data.get("area"));
     const guests = Number(data.get("guests"));
+    const image = String(data.get("image") || "").trim();
+    const photos = String(data.get("photos") || "")
+      .split(/\r?\n/)
+      .map((photo) => photo.trim())
+      .filter(Boolean);
     if (!name || !Number.isFinite(price) || price <= 0 || !Number.isFinite(area) || area <= 0 || !Number.isInteger(guests) || guests < 1 || guests > 20) {
       showToast("Проверьте название, цену, площадь и вместимость номера.");
       return;
     }
-    rooms.push({ id: `room-${Date.now()}`, name, price, area, guests, available: 1, style: "suite" });
-    persist();
-    renderRooms();
-    renderStats();
-    closeModal();
-    showToast("Новый номер добавлен.");
+    if ((image && !isImageLink(image)) || photos.some((photo) => !isImageLink(photo))) {
+      showToast("Укажите для фото ссылку, начинающуюся с / или https://.");
+      return;
+    }
+    if (photos.length > 7) {
+      showToast("Можно добавить не более 7 дополнительных фото.");
+      return;
+    }
+    try {
+      await api("/api/admin/rooms", {
+        method: "POST",
+        body: JSON.stringify({ name, price, area, guests, image, photos }),
+      });
+      await Promise.all([refreshRooms(), refreshDashboard()]);
+      closeModal();
+      showToast("Новый номер добавлен.");
+    } catch (error) {
+      handleApiError(error);
+    }
   });
-  document.querySelectorAll(".filter-tab").forEach((button) => button.addEventListener("click", () => {
+  document.querySelectorAll(".filter-tab").forEach((button) => button.addEventListener("click", async () => {
     activeFilter = button.dataset.filter;
     document.querySelectorAll(".filter-tab").forEach((tab) => tab.classList.toggle("is-selected", tab === button));
-    renderBookings();
+    try {
+      await refreshBookings();
+    } catch (error) {
+      handleApiError(error);
+    }
   }));
-  byId("bookingSearch").addEventListener("input", renderBookings);
-  byId("guestSearch").addEventListener("input", renderGuests);
+  byId("bookingSearch").addEventListener("input", () => refreshBookings().catch(handleApiError));
+  byId("guestSearch").addEventListener("input", () => refreshGuests().catch(handleApiError));
   document.addEventListener("click", (event) => {
     const confirmButton = event.target.closest("[data-confirm-booking]");
     if (confirmButton) {
-      const booking = bookings.find((item) => item.id === confirmButton.dataset.confirmBooking);
-      if (!booking) return;
-      booking.status = "Подтверждено";
-      persist();
-      renderBookings();
-      renderStats();
-      showToast("Бронирование подтверждено.");
+      api(`/api/admin/bookings/${encodeURIComponent(confirmButton.dataset.confirmBooking)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "confirmed" }),
+      }).then(() => Promise.all([refreshBookings(), refreshDashboard()]))
+        .then(() => showToast("Бронирование подтверждено."))
+        .catch(handleApiError);
       return;
     }
     const deleteButton = event.target.closest("[data-delete-room]");
     if (deleteButton) {
       const room = rooms.find((item) => item.id === deleteButton.dataset.deleteRoom);
-      if (!room || !window.confirm(`Удалить номер «${room.name}» из демо-каталога?`)) return;
-      rooms = rooms.filter((item) => item.id !== room.id);
-      persist();
-      renderRooms();
-      renderStats();
-      showToast("Номер удалён из демо-каталога.");
+      if (!room || !window.confirm(`Удалить категорию номера «${room.name}»?`)) return;
+      api(`/api/admin/rooms/${encodeURIComponent(room.id)}`, { method: "DELETE" })
+        .then(() => Promise.all([refreshRooms(), refreshDashboard()]))
+        .then(() => showToast("Номер удалён."))
+        .catch(handleApiError);
     }
   });
 
-  renderStats();
-  renderRooms();
-  renderBookings();
-  renderGuests();
+  initialize().catch(handleApiError);
 })();

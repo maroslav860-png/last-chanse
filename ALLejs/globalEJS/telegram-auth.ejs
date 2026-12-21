@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %> — A NEW TIME</title>
+    <link rel="stylesheet" href="/globalCSS/auth.css">
+  </head>
+  <body>
+    <main class="auth-page">
+      <section class="auth-card telegram-auth" data-challenge="<%= challenge %>">
+        <a class="auth-back" href="/login">← Ко входу</a>
+        <h1><%= title %></h1>
+        <p class="auth-card__subtitle">
+          Нажмите кнопку ниже и отправьте команду боту. После подтверждения вы автоматически войдёте на сайт.
+        </p>
+        <a class="auth-submit telegram-auth__open" href="<%= telegramBotUrl %>" target="_blank" rel="noopener noreferrer">
+          Открыть Telegram
+        </a>
+        <p class="telegram-auth__status" data-telegram-status role="status" aria-live="polite">
+          Ожидаем подтверждение от бота…
+        </p>
+        <p class="auth-social__error" data-telegram-error role="alert" hidden></p>
+      </section>
+    </main>
+    <script>
+      (function () {
+        const card = document.querySelector("[data-challenge]");
+        const status = document.querySelector("[data-telegram-status]");
+        const errorMessage = document.querySelector("[data-telegram-error]");
+        let stopped = false;
+
+        async function checkStatus() {
+          if (stopped) return;
+          try {
+            const response = await fetch("/auth/telegram/status?challenge=" + encodeURIComponent(card.dataset.challenge));
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "Не удалось проверить вход.");
+            if (result.status === "complete") {
+              stopped = true;
+              window.location.assign(result.redirectTo);
+              return;
+            }
+            window.setTimeout(checkStatus, 1500);
+          } catch (error) {
+            stopped = true;
+            errorMessage.textContent = error.message || "Не удалось проверить вход через Telegram.";
+            errorMessage.hidden = false;
+            status.hidden = true;
+          }
+        }
+
+        checkStatus();
+      })();
+    </script>
+  </body>
+</html>

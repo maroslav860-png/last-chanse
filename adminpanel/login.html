@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#211e18">
+    <title>Вход администратора — A NEW TIME</title>
+    <link rel="stylesheet" href="/admin-fonts/manrope/wght.css">
+    <link rel="stylesheet" href="/admin-fonts/cormorant-garamond/wght.css">
+    <link rel="stylesheet" href="/admin-assets/login.css">
+    <script src="/admin-assets/login.js" defer></script>
+  </head>
+  <body>
+    <main class="login-layout">
+      <section class="brand-panel" aria-label="A NEW TIME">
+        <div class="brand" aria-label="A NEW TIME">
+          <span class="brand-mark" aria-hidden="true">
+            <svg class="brand-icon" viewBox="0 0 32 32" fill="none"><path d="M7 27V14a9 9 0 0 1 18 0v13M5 27h22"/><path d="M12 14h.01M20 14h.01M12 19h.01M20 19h.01M15 27v-6a1 1 0 0 1 2 0v6"/></svg>
+          </span>
+          <span class="brand-copy"><strong>A NEW TIME</strong><small>HOTEL MANAGEMENT</small></span>
+        </div>
+        <div class="brand-message">
+          <span class="brand-kicker">ПРОСТРАНСТВО ДЛЯ ВАШЕГО ОТЕЛЯ</span>
+          <h1>Управляйте<br>с заботой.</h1>
+          <p>Бронирования, номера и гости — всё важное в одной панели.</p>
+        </div>
+        <div class="brand-footer"><span class="online-dot"></span> Панель управления отелем</div>
+        <span class="brand-orb brand-orb--one"></span>
+        <span class="brand-orb brand-orb--two"></span>
+      </section>
+
+      <section class="login-panel">
+        <div class="login-card">
+          <div class="mobile-brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg class="brand-icon" viewBox="0 0 32 32" fill="none"><path d="M7 27V14a9 9 0 0 1 18 0v13M5 27h22"/><path d="M12 14h.01M20 14h.01M12 19h.01M20 19h.01M15 27v-6a1 1 0 0 1 2 0v6"/></svg>
+            </span>
+            <strong>A NEW TIME</strong>
+          </div>
+          <span class="login-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 3 19 6v5c0 4.5-2.9 8-7 10-4.1-2-7-5.5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+          </span>
+          <p class="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</p>
+          <h2>С возвращением</h2>
+          <p class="login-description">Войдите в аккаунт администратора, чтобы продолжить.</p>
+
+          <p class="login-error" id="loginError" role="alert" hidden>Неверный логин или пароль. Проверьте данные и попробуйте снова.</p>
+
+          <form class="login-form" action="/login" method="post">
+            <label for="email">Логин или электронная почта</label>
+            <input id="email" name="email" type="text" autocomplete="username" placeholder="admin@hotel.ru" required autofocus>
+
+            <label for="password">Пароль</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Введите пароль" required>
+
+            <button type="submit">Войти в панель <span aria-hidden="true">→</span></button>
+          </form>
+
+          <p class="login-footnote"><span aria-hidden="true">⌑</span> Доступ только для администраторов отеля</p>
+        </div>
+        <footer class="login-copyright">© A NEW TIME <span>·</span> HOTEL MANAGEMENT</footer>
+      </section>
+    </main>
+  </body>
+</html>

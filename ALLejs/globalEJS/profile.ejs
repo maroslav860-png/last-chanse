@@ -28,7 +28,7 @@
           </div>
           <p class="profile__avatar-label">Фото профиля</p>
           <h2 class="profile__name"><%= [profileUser.lastName, profileUser.firstName, profileUser.patronymic].filter(Boolean).join(" ") || profileUser.name %></h2>
-          <p class="profile__email"><%= profileUser.email %></p>
+          <p class="profile__email"><%= profileUser.email || (profileUser.authProviders && profileUser.authProviders.telegram ? "Вход через Telegram" : "Электронная почта не указана") %></p>
           <div class="profile__stats">
             <div class="profile__stat"><strong><%= activeCount %></strong><span>Активные</span></div>
             <div class="profile__stat"><strong><%= completedCount %></strong><span>Завершённые</span></div>
@@ -80,7 +80,7 @@
                 <input name="phone" type="tel" value="<%= profileUser.phone || "" %>" autocomplete="tel" placeholder="+7 (999) 000-00-00">
               </label>
               <label>Электронная почта
-                <input value="<%= profileUser.email %>" disabled>
+                <input value="<%= profileUser.email || "" %>" placeholder="<%= profileUser.email ? "" : "Мессенджер не предоставил почту" %>" disabled>
               </label>
             </div>
             <input class="profile-form__avatar" id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden aria-label="Выбрать фото профиля">

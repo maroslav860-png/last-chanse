@@ -128,6 +128,91 @@
         background: #aecaff;
         transform: translateY(-1px);
       }
+      .auth-divider {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 4px 0 0;
+        color: #777166;
+        font-size: 13px;
+      }
+      .auth-divider::before,
+      .auth-divider::after {
+        flex: 1;
+        height: 1px;
+        background: #ded8c9;
+        content: "";
+      }
+      .auth-social {
+        display: grid;
+        gap: 12px;
+      }
+      .auth-social__button {
+        display: flex;
+        width: 100%;
+        min-height: 50px;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 8px 14px;
+        border-radius: 8px;
+        font: 700 15px Arial, sans-serif;
+        text-decoration: none;
+        transition: background 160ms ease, transform 160ms ease;
+      }
+      .auth-social__button:hover {
+        transform: translateY(-1px);
+      }
+      .auth-social__button--telegram {
+        background: #229ed9;
+        color: #fff;
+      }
+      .auth-social__button--telegram:hover {
+        background: #168ac1;
+      }
+      .auth-social__button--vk {
+        background: #0077ff;
+        color: #fff;
+      }
+      .auth-social__button--vk:hover {
+        background: #0067df;
+      }
+      .auth-social__vk-mark {
+        display: grid;
+        width: 24px;
+        height: 24px;
+        flex: 0 0 24px;
+        place-items: center;
+        border-radius: 6px;
+        background: #fff;
+        color: #0077ff;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .auth-social__icon {
+        width: 24px;
+        height: 24px;
+        flex: 0 0 24px;
+      }
+      .auth-social__error {
+        width: 100%;
+        margin: 0;
+        color: #a52d20;
+        font-size: 13px;
+        text-align: center;
+      }
+      .telegram-auth__open {
+        display: grid;
+        place-items: center;
+        color: #10213a;
+        text-decoration: none;
+      }
+      .telegram-auth__status {
+        margin: 16px 0 0;
+        color: #777166;
+        font-size: 14px;
+        text-align: center;
+      }
       .auth-switch {
         margin: 20px 0 0;
         text-align: center;

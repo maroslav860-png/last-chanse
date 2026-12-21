@@ -1,5 +1,4 @@
 import { readData } from "../services/storage.js";
-import { getSiteUrl } from "../services/urls.js";
 
 export function loadUser(req, _res, next) {
   if (!req.session.userId) return next();
@@ -38,7 +37,18 @@ export function requireCustomer(req, res, next) {
 }
 
 export function requireAdmin(req, res, next) {
-  if (!req.user) return res.redirect(`${getSiteUrl(req)}/login`);
+  if (!req.user) return res.redirect("/login");
   if (req.user.role === "admin") return next();
   res.status(403).send("Доступ разрешён только администратору");
+}
+
+export function requireAdminApi(req, res, next) {
+  if (!req.user) {
+    return res.status(401).json({
+      error: "Требуется вход администратора.",
+      loginUrl: "/login",
+    });
+  }
+  if (req.user.role === "admin") return next();
+  return res.status(403).json({ error: "Доступ разрешён только администратору." });
 }
