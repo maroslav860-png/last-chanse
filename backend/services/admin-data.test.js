@@ -1,10 +1,49 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  buildAdminRoomRecord,
   filterAdminBookings,
   formatAdminBooking,
   getAdminBookingStatus,
+  parseAdminRoomInput,
 } from "./admin-data.js";
+
+test("parses room edits and rebuilds the record without changing its id", () => {
+  const parsed = parseAdminRoomInput({
+    name: " Люкс ",
+    price: "8200",
+    area: "38",
+    guests: "3",
+    image: "/images/lux/main.webp",
+    photos: ["/images/lux/second.webp"],
+    summary: " Просторный номер ",
+    description: "Полное описание",
+    amenities: "Wi-Fi, Кондиционер",
+  });
+
+  assert.equal(parsed.error, undefined);
+  const room = buildAdminRoomRecord("lux", parsed.input, [
+    "/images/lux/main.webp",
+    "/images/lux/second.webp",
+  ]);
+  assert.equal(room.id, "lux");
+  assert.equal(room.name, "Люкс");
+  assert.equal(room.price, 8200);
+  assert.deepEqual(room.photos, ["/images/lux/main.webp", "/images/lux/second.webp"]);
+  assert.deepEqual(room.amenities, ["Wi-Fi", "Кондиционер"]);
+});
+
+test("rejects malformed room photos during an edit", () => {
+  const parsed = parseAdminRoomInput({
+    name: "Стандарт",
+    price: "4500",
+    area: "24",
+    guests: "2",
+    photos: "/images/one.webp",
+  });
+
+  assert.match(parsed.error, /фотографии номера/i);
+});
 
 test("formats a stored booking with its guest, room, and legacy status", () => {
   const booking = formatAdminBooking(

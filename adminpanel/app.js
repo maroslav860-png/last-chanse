@@ -10,6 +10,7 @@
   let guestRequestSequence = 0;
   let selectedRoomPhotos = [];
   let roomPhotoObjectUrls = [];
+  let editingRoomId = null;
 
   const byId = (id) => document.getElementById(id);
   const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
@@ -93,7 +94,7 @@
         <div class="room-card-content">
           <div class="room-card-top"><div><h3>${escapeHtml(room.name)}</h3><p>${escapeHtml(room.summary || "Комфорт и стиль для вашего отдыха")}</p></div><span class="status status--${room.hasBookingToday ? "pending" : "confirmed"}">${room.hasBookingToday ? "Есть бронь сегодня" : "Нет брони сегодня"}</span></div>
           <div class="room-price">${escapeHtml(money(room.price))}<small> / ночь</small></div>
-          <div class="room-card-footer"><span>Категория номера</span><button class="room-delete" type="button" data-delete-room="${escapeHtml(room.id)}">Удалить</button></div>
+          <div class="room-card-footer"><span>Категория номера</span><div class="room-card-actions"><button class="room-edit" type="button" data-edit-room="${escapeHtml(room.id)}">Изменить</button><button class="room-delete" type="button" data-delete-room="${escapeHtml(room.id)}">Удалить</button></div></div>
         </div>
       </article>`).join("");
   }
@@ -245,14 +246,49 @@
   }
 
   function openModal() {
+    editingRoomId = null;
+    byId("roomForm").reset();
+    selectedRoomPhotos = [];
+    byId("roomPhotosInput").value = "";
+    renderRoomPhotoPreviews();
+    byId("roomModalTitle").textContent = "Добавить номер";
+    byId("roomFormSubmit").textContent = "Добавить номер";
     byId("roomModal").hidden = false;
     byId("roomForm").elements.name.focus();
   }
+
+  function openRoomEditor(room) {
+    editingRoomId = room.id;
+    selectedRoomPhotos = [];
+    byId("roomPhotosInput").value = "";
+    byId("roomForm").reset();
+    const form = byId("roomForm");
+    const photos = [...new Set([room.image, ...(Array.isArray(room.photos) ? room.photos : [])]
+      .filter(isImageLink))];
+    form.elements.name.value = room.name || "";
+    form.elements.price.value = room.price ?? "";
+    form.elements.area.value = room.area ?? "";
+    form.elements.guests.value = room.guests ?? 2;
+    form.elements.summary.value = room.summary || "";
+    form.elements.description.value = room.description || "";
+    form.elements.amenities.value = Array.isArray(room.amenities) ? room.amenities.join(", ") : "";
+    form.elements.image.value = photos[0] || "";
+    form.elements.photos.value = photos.slice(1).join("\n");
+    renderRoomPhotoPreviews();
+    byId("roomModalTitle").textContent = "Редактировать номер";
+    byId("roomFormSubmit").textContent = "Сохранить изменения";
+    byId("roomModal").hidden = false;
+    form.elements.name.focus();
+  }
+
   function closeModal() {
     byId("roomModal").hidden = true;
     byId("roomForm").reset();
     selectedRoomPhotos = [];
+    editingRoomId = null;
     byId("roomPhotosInput").value = "";
+    byId("roomModalTitle").textContent = "Добавить номер";
+    byId("roomFormSubmit").textContent = "Добавить номер";
     renderRoomPhotoPreviews();
   }
 
@@ -338,8 +374,9 @@
         reader.onerror = () => reject(new Error(`Не удалось прочитать файл «${file.name}».`));
         reader.readAsDataURL(file);
       })));
-      await api("/api/admin/rooms", {
-        method: "POST",
+      const roomId = editingRoomId;
+      await api(roomId ? `/api/admin/rooms/${encodeURIComponent(roomId)}` : "/api/admin/rooms", {
+        method: roomId ? "PATCH" : "POST",
         body: JSON.stringify({
           name, price, area, guests, image, photos: [...photoLinks, ...uploadedPhotos],
           summary, description, amenities,
@@ -347,7 +384,7 @@
       });
       await Promise.all([refreshRooms(), refreshDashboard()]);
       closeModal();
-      showToast("Новый номер добавлен.");
+      showToast(roomId ? "Изменения номера сохранены." : "Новый номер добавлен.");
     } catch (error) {
       handleApiError(error);
     }
@@ -378,6 +415,12 @@
       }).then(() => Promise.all([refreshBookings(), refreshDashboard()]))
         .then(() => showToast("Бронирование подтверждено."))
         .catch(handleApiError);
+      return;
+    }
+    const editButton = event.target.closest("[data-edit-room]");
+    if (editButton) {
+      const room = rooms.find((item) => item.id === editButton.dataset.editRoom);
+      if (room) openRoomEditor(room);
       return;
     }
     const deleteButton = event.target.closest("[data-delete-room]");

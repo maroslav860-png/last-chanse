@@ -1,5 +1,74 @@
 import { prisma } from "./prisma.js";
 
+export function parseAdminRoomInput(body = {}) {
+  body = body && typeof body === "object" ? body : {};
+  const name = String(body.name || "").trim();
+  const price = Number(body.price);
+  const area = Number(body.area);
+  const guests = Number(body.guests);
+  const image = String(body.image || "").trim();
+  const additionalPhotos = body.photos ?? [];
+  const summary = String(body.summary || "").trim();
+  const description = String(body.description || "").trim();
+  const amenitiesInput = String(body.amenities || "").trim();
+  const amenities = amenitiesInput
+    .split(/[,;\n]/)
+    .map((amenity) => amenity.trim())
+    .filter(Boolean);
+
+  if (!name || name.length > 60 || !Number.isFinite(price) || price <= 0 ||
+      !Number.isFinite(area) || area <= 0 || !Number.isInteger(guests) || guests < 1 || guests > 20) {
+    return { error: "Проверьте название, цену, площадь и вместимость номера." };
+  }
+  if (summary.length > 200 || description.length > 2000) {
+    return { error: "Краткое описание должно быть до 200 символов, полное — до 2000." };
+  }
+  if (amenitiesInput.length > 1000 || amenities.length > 20 || amenities.some((amenity) => amenity.length > 60)) {
+    return { error: "Добавьте не более 20 удобств, до 60 символов каждое." };
+  }
+  if (!Array.isArray(additionalPhotos) || additionalPhotos.length + Number(Boolean(image)) > 20 ||
+      (image && !isImageLink(image)) ||
+      additionalPhotos.some((photo) =>
+        typeof photo !== "string" ||
+        (!photo.startsWith("data:image/") && !isImageLink(photo))
+      )) {
+    return { error: "Проверьте фотографии номера: допустимы ссылки /..., http(s) и изображения JPG, PNG или WebP, максимум 20 фото." };
+  }
+
+  return {
+    input: { name, price, area, guests, image, additionalPhotos, summary, description, amenities },
+  };
+}
+
+function isImageLink(value) {
+  if (typeof value !== "string" || !value.trim() || value.length > 2048) return false;
+  const link = value.trim();
+  if (link.includes("\\") || link.startsWith("//")) return false;
+  if (link.startsWith("/")) return true;
+  try {
+    const url = new URL(link);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export function buildAdminRoomRecord(id, input, photoLinks) {
+  const fallbackImage = "/images/standatr/i%20(2).webp";
+  return {
+    id,
+    name: input.name,
+    image: photoLinks[0] || fallbackImage,
+    photos: photoLinks.length ? photoLinks : [fallbackImage],
+    price: input.price,
+    area: input.area,
+    guests: input.guests,
+    summary: input.summary || "Комфортабельный номер отеля.",
+    description: input.description || input.summary || "Описание номера добавлено администратором.",
+    amenities: input.amenities.length ? input.amenities : ["Wi-Fi", "Кондиционер", "Телевизор"],
+  };
+}
+
 export async function readAdminCollections(collections) {
   const records = await prisma.record.findMany({
     where: { collection: { in: collections } },
