@@ -16,12 +16,12 @@
       <div class="room-detail__layout">
         <div class="room-detail__photos<%= room.photos.length === 1 ? " room-detail__photos--single" : "" %>" data-room-gallery data-gallery-photos="<%= JSON.stringify(room.photos) %>">
           <% room.photos.forEach((photo, index) => { %>
-            <% if (index < 5) { %>
-              <% if (index === 4) { %>
+            <% if (index < 4) { %>
+              <% if (index === 3 && room.photos.length > 4) { %>
                 <div class="room-detail__photo-wrap">
                   <img class="room-detail__photo" src="<%= photo %>" alt="<%= room.name %> — фото <%= index + 1 %>" data-gallery-index="<%= index %>">
                   <button class="room-detail__more" type="button" data-open-gallery="<%= index %>">
-                    <% if (room.photos.length > 5) { %>+<%= room.photos.length - 5 %> <% } %>Показать все
+                    +<%= room.photos.length - 4 %> Показать все
                   </button>
                 </div>
               <% } else { %>

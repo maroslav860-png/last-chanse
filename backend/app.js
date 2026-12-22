@@ -48,12 +48,8 @@ function configureApp(server, isAdminServer = false) {
   server.use("/globalJS", express.static(path.join(projectDirectory, "ALLejs", "globalJS")));
   if (isAdminServer) {
     const adminAssets = new Set(["app.js", "styles.css", "login.js", "login.css"]);
-    server.use("/admin-fonts/manrope", express.static(
-      path.join(projectDirectory, "node_modules", "@fontsource-variable", "manrope"),
-      { index: false },
-    ));
-    server.use("/admin-fonts/cormorant-garamond", express.static(
-      path.join(projectDirectory, "node_modules", "@fontsource-variable", "cormorant-garamond"),
+    server.use("/admin-fonts/roboto-slab", express.static(
+      path.join(projectDirectory, "node_modules", "@fontsource-variable", "roboto-slab"),
       { index: false },
     ));
     server.get("/admin-assets/:assetName", (req, res, next) => {

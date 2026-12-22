@@ -95,6 +95,7 @@
           <h2>История бронирований</h2>
           <a class="profile-history__link" href="/my-bookings">Все бронирования →</a>
         </div>
+        <% if (cancelled) { %><p class="profile__message" role="status">Бронирование отменено.</p><% } %>
         <% if (bookings.length === 0) { %>
           <p class="profile-history__empty">У вас пока нет бронирований.</p>
         <% } else { %>
@@ -108,6 +109,12 @@
               <span class="history-status <%= booking.status === "cancelled" ? "history-status--cancelled" : "" %>">
                 <%= booking.status === "cancelled" ? "Отменено" : "Активно" %>
               </span>
+              <% if (booking.status !== "cancelled") { %>
+                <form class="history-row__actions" action="/my-bookings/<%= encodeURIComponent(booking.id) %>/cancel" method="post" onsubmit="return confirm('Отменить это бронирование?')">
+                  <input type="hidden" name="returnTo" value="/profile">
+                  <button class="history-row__cancel" type="submit">Отменить бронь</button>
+                </form>
+              <% } %>
             </article>
           <% }) %>
         <% } %>

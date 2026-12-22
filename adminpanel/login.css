@@ -1,5 +1,6 @@
 :root {
-  font-family: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+  font-family: "Roboto Slab Variable", "Roboto Slab", Georgia, serif;
+  font-style: normal;
   color: #29251d;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -7,8 +8,8 @@
   --muted: #8f8878;
 }
 
-* { box-sizing: border-box; }
-body { min-width: 320px; min-height: 100vh; margin: 0; background: #f7f4ed; }
+* { box-sizing: border-box; font-style: normal; }
+body { min-width: 320px; min-height: 100vh; margin: 0; background: #f7f4ed; font-family: inherit; }
 a { color: inherit; text-decoration: none; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid rgba(183,138,63,.38); outline-offset: 3px; }
 .login-layout { display: grid; min-height: 100vh; grid-template-columns: minmax(420px, .95fr) 1.05fr; }
@@ -22,7 +23,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .brand-copy small { color: #c1b18a; font-size: 8px; font-weight: 700; letter-spacing: 1.4px; }
 .brand-message { position: relative; z-index: 1; max-width: 470px; padding: 8vh 0; }
 .brand-kicker, .eyebrow { color: #c4ae7c; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; }
-.brand-message h1 { margin: 22px 0 16px; font-family: "Cormorant Garamond Variable", Georgia, serif; font-size: clamp(54px, 6vw, 82px); font-weight: 500; letter-spacing: -2px; line-height: .96; }
+.brand-message h1 { margin: 22px 0 16px; font-family: inherit; font-size: clamp(54px, 6vw, 82px); font-weight: 700; letter-spacing: -1px; line-height: .96; }
 .brand-message p { max-width: 355px; margin: 0; color: #d3cbbb; font-size: 14px; line-height: 1.8; }
 .brand-footer { position: relative; z-index: 1; display: flex; align-items: center; gap: 9px; color: #c8beaa; font-size: 11px; }
 .online-dot { width: 7px; height: 7px; border-radius: 50%; background: #74d6ae; box-shadow: 0 0 0 4px rgba(116,214,174,.12); }
@@ -37,7 +38,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .login-icon { display: grid; width: 58px; height: 58px; place-items: center; margin-bottom: 27px; border: 1px solid #eadfc9; border-radius: 17px; background: #f5eedf; color: var(--gold); }
 .login-icon svg { width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
 .eyebrow { margin: 0 0 10px; color: #9a9daf; font-size: 9px; }
-.login-card h2 { margin: 0 0 10px; color: #25231e; font-family: "Cormorant Garamond Variable", Georgia, serif; font-size: 42px; font-weight: 600; letter-spacing: -.5px; }
+.login-card h2 { margin: 0 0 10px; color: #25231e; font-family: inherit; font-size: 42px; font-weight: 700; letter-spacing: -.5px; }
 .login-description { margin: 0 0 34px; color: #898273; font-size: 14px; line-height: 1.65; }
 .login-form { display: grid; }
 .login-form label { margin: 0 0 9px; color: #4a463d; font-size: 13px; font-weight: 650; }

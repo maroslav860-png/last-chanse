@@ -147,7 +147,6 @@
     byId("overviewDate").textContent = now.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" }).toLocaleUpperCase("ru");
     const occupancy = total ? Math.min((occupied / total) * 100, 100) : 0;
     document.querySelector(".donut-chart").style.setProperty("--occupied", `${occupancy}%`);
-    document.querySelector(".donut-chart").style.setProperty("--cleaning", `${Math.min(15, 100 - occupancy)}%`);
     renderRevenueChart(revenueHistory);
   }
 

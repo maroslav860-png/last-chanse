@@ -90,6 +90,28 @@
         document.body.style.overflow = "";
       }
 
+      const roomsBookingForm = document.querySelector("#rooms-booking");
+      if (roomsBookingForm) {
+        roomsBookingForm.addEventListener("submit", (event) => {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+
+          checkIn.value = roomsBookingForm.elements.checkIn.value;
+          checkOut.value = roomsBookingForm.elements.checkOut.value;
+          form.elements.adults.value = roomsBookingForm.elements.adults.value;
+          form.elements.children.value = roomsBookingForm.elements.children.value;
+
+          const roomButton = document.querySelector(`[data-room-id="${roomsBookingForm.elements.roomId.value}"]`);
+          if (roomButton) roomButton.click();
+
+          rangeStart = fromIso(checkIn.value);
+          rangeEnd = fromIso(checkOut.value);
+          renderCalendar();
+          updateTotal();
+          openModal();
+        }, true);
+      }
+
       document.querySelectorAll("[data-scroll-booking]").forEach((button) => {
         button.addEventListener("click", () => {
           const bookingForm = document.querySelector("#rooms-booking");

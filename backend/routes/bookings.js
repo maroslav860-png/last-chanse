@@ -71,6 +71,7 @@ export function registerBookingRoutes(app) {
       booking.cancelledAt = new Date().toISOString();
       writeData("bookings", bookings);
     }
+    if (req.body.returnTo === "/profile") return res.redirect("/profile?cancelled=1");
     res.redirect("/my-bookings?cancelled=1");
   });
 

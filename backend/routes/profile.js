@@ -36,6 +36,7 @@ export function registerProfileRoutes(app) {
       completedCount,
       totalSpent,
       saved: req.query.saved === "1",
+      cancelled: req.query.cancelled === "1",
     });
   });
 
