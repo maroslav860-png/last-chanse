@@ -68,6 +68,24 @@ body {
         height: 100%;
       }
 
+      @media (min-width: 701px) {
+        .room-detail__layout {
+          align-items: stretch;
+        }
+
+        .room-detail__photos {
+          align-content: stretch;
+          grid-auto-rows: minmax(0, 1fr);
+        }
+
+        .room-detail__photo,
+        .room-detail__photo-wrap {
+          height: 100%;
+          min-height: 0;
+          aspect-ratio: auto;
+        }
+      }
+
       .room-detail__more {
         position: absolute;
         right: 12px;
