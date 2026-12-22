@@ -66,7 +66,7 @@ export function buildAdminRoomRecord(id, input, photoLinks) {
     guests: input.guests,
     summary: input.summary || "Комфортабельный номер отеля.",
     description: input.description || input.summary || "Описание номера добавлено администратором.",
-    amenities: input.amenities.length ? input.amenities : ["Wi-Fi", "Кондиционер", "Телевизор"],
+    amenities: input.amenities,
   };
 }
 

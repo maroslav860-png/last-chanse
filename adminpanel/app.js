@@ -54,6 +54,9 @@
         ${!amenityOptions.includes(amenity) && selectedAmenities.has(amenity)
     ? `<button class="amenity-option-edit" type="button" data-edit-room-amenity aria-label="Изменить удобство ${escapeHtml(amenity)}" title="Изменить удобство">✎</button>`
     : ""}
+        ${selectedAmenities.has(amenity)
+    ? `<button class="amenity-option-remove" type="button" data-remove-room-amenity aria-label="Убрать удобство ${escapeHtml(amenity)} из этого номера" title="Убрать из этого номера">×</button>`
+    : ""}
       </div>`).join("") + `
       <button class="amenity-option-add" type="button" data-add-custom-amenity aria-label="Добавить своё удобство" title="Добавить своё удобство">＋</button>`;
   }
@@ -613,6 +616,15 @@
   byId("bookingSearch").addEventListener("input", () => refreshBookings().catch(handleApiError));
   byId("guestSearch").addEventListener("input", () => refreshGuests().catch(handleApiError));
   document.addEventListener("click", (event) => {
+    const removeRoomAmenityButton = event.target.closest("[data-remove-room-amenity]");
+    if (removeRoomAmenityButton) {
+      const picker = removeRoomAmenityButton.closest("[data-amenity-picker]");
+      const selected = [...picker.querySelectorAll('input[name="amenities"]:checked')]
+        .filter((input) => input.closest(".amenity-option-wrap") !== removeRoomAmenityButton.closest(".amenity-option-wrap"))
+        .map((input) => input.value);
+      renderAmenityOptions(picker, selected);
+      return;
+    }
     const editAmenityButton = event.target.closest("[data-edit-room-amenity]");
     if (editAmenityButton) {
       editRoomAmenity(editAmenityButton);

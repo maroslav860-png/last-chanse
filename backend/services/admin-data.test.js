@@ -34,6 +34,18 @@ test("parses room edits and rebuilds the record without changing its id", () => 
   assert.deepEqual(room.amenities, ["Wi-Fi", "Кондиционер"]);
 });
 
+test("keeps an empty amenities selection empty", () => {
+  const parsed = parseAdminRoomInput({
+    name: "Стандарт",
+    price: "4500",
+    area: "24",
+    guests: "2",
+    amenities: [],
+  });
+
+  assert.deepEqual(buildAdminRoomRecord("standart", parsed.input, []).amenities, []);
+});
+
 test("rejects malformed room photos during an edit", () => {
   const parsed = parseAdminRoomInput({
     name: "Стандарт",
