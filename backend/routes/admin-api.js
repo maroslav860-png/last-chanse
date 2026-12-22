@@ -6,6 +6,7 @@ import {
   buildAdminRoomRecord,
   filterAdminBookings,
   formatAdminBooking,
+  getAdminRoomAmenityNames,
   getAdminBookingStatus,
   parseAdminRoomInput,
   readAdminCollections,
@@ -154,6 +155,34 @@ export function registerAdminApiRoutes(adminApp) {
         ...room,
         hasBookingToday: bookedRoomIds.has(room.id),
       })),
+    });
+  });
+
+  adminApp.get(`${apiPrefix}/room-amenities`, requireAdminApi, async (_req, res) => {
+    const { rooms, roomAmenities } = await readAdminCollections(["rooms", "roomAmenities"]);
+    res.json({ amenities: getAdminRoomAmenityNames(rooms, roomAmenities) });
+  });
+
+  adminApp.post(`${apiPrefix}/room-amenities`, requireAdminApi, async (req, res) => {
+    const name = String(req.body?.name || "").trim();
+    if (!name || name.length > 60) {
+      return res.status(400).json({ error: "Название удобства должно содержать от 1 до 60 символов." });
+    }
+
+    const { rooms, roomAmenities } = await readAdminCollections(["rooms", "roomAmenities"]);
+    const amenities = getAdminRoomAmenityNames(rooms, roomAmenities);
+    const existing = amenities.find((amenity) => amenity.toLocaleLowerCase("ru") === name.toLocaleLowerCase("ru"));
+    if (existing) return res.json({ amenity: { name: existing }, amenities });
+
+    const slug = getRoomSlug(name);
+    let id = slug;
+    let suffix = 2;
+    while (roomAmenities.some((amenity) => amenity.id === id)) id = `${slug}-${suffix++}`;
+    const amenity = { id, name };
+    await createAdminRecord("roomAmenities", amenity);
+    res.status(201).json({
+      amenity,
+      amenities: getAdminRoomAmenityNames(rooms, [...roomAmenities, amenity]),
     });
   });
 

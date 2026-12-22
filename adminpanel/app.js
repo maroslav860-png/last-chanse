@@ -13,6 +13,7 @@
   let editorRoomPhotos = [];
   let editorPhotoObjectUrls = [];
   let editingRoomId = null;
+  let sharedRoomAmenityOptions = [];
   const amenityOptions = [
     "Двуспальная кровать",
     "Большая двуспальная кровать",
@@ -43,35 +44,112 @@
   })[character]);
   function renderAmenityOptions(container, selected = []) {
     const selectedAmenities = new Set(selected);
-    const options = [...new Set([...amenityOptions, ...selected])];
+    const options = [...new Set([...amenityOptions, ...sharedRoomAmenityOptions, ...selected])];
     container.innerHTML = options.map((amenity) => `
-      <label class="amenity-option">
-        <input type="checkbox" name="amenities" value="${escapeHtml(amenity)}" ${selectedAmenities.has(amenity) ? "checked" : ""}>
-        <span>${escapeHtml(amenity)}</span>
-      </label>`).join("") + `
+      <div class="amenity-option-wrap">
+        <label class="amenity-option">
+          <input type="checkbox" name="amenities" value="${escapeHtml(amenity)}" ${selectedAmenities.has(amenity) ? "checked" : ""}>
+          <span>${escapeHtml(amenity)}</span>
+        </label>
+        ${!amenityOptions.includes(amenity) && selectedAmenities.has(amenity)
+    ? `<button class="amenity-option-edit" type="button" data-edit-room-amenity aria-label="Изменить удобство ${escapeHtml(amenity)}" title="Изменить удобство">✎</button>`
+    : ""}
+      </div>`).join("") + `
       <button class="amenity-option-add" type="button" data-add-custom-amenity aria-label="Добавить своё удобство" title="Добавить своё удобство">＋</button>`;
   }
-  function addCustomAmenity(picker) {
+  async function addCustomAmenity(picker) {
     const value = picker.querySelector(".amenity-custom-input").value.trim();
     if (!value) return;
 
     const checkboxes = [...picker.querySelectorAll('input[name="amenities"]')];
     const selected = checkboxes.filter((input) => input.checked).map((input) => input.value);
-    const existing = checkboxes.find((input) => input.value.toLocaleLowerCase("ru") === value.toLocaleLowerCase("ru"));
-    if (existing) {
-      if (!existing.checked && selected.length >= 20) {
-        showToast("Можно выбрать не более 20 удобств.");
-        return;
-      }
-      if (!existing.checked) selected.push(existing.value);
-    } else {
-      if (selected.length >= 20) {
-        showToast("Можно выбрать не более 20 удобств.");
-        return;
-      }
-      selected.push(value);
+    if (selected.length >= 20 && !selected.some((amenity) => amenity.toLocaleLowerCase("ru") === value.toLocaleLowerCase("ru"))) {
+      showToast("Можно выбрать не более 20 удобств.");
+      return;
     }
-    renderAmenityOptions(picker, selected);
+
+    const availableOptions = [...amenityOptions, ...sharedRoomAmenityOptions, ...checkboxes.map((input) => input.value)];
+    let amenity = availableOptions.find((option) => option.toLocaleLowerCase("ru") === value.toLocaleLowerCase("ru"));
+    if (!amenity) {
+      try {
+        const result = await api("/api/admin/room-amenities", {
+          method: "POST",
+          body: JSON.stringify({ name: value }),
+        });
+        amenity = result.amenity.name;
+        sharedRoomAmenityOptions = result.amenities;
+      } catch (error) {
+        handleApiError(error);
+        return;
+      }
+    }
+    if (!selected.some((item) => item.toLocaleLowerCase("ru") === amenity.toLocaleLowerCase("ru"))) {
+      selected.push(amenity);
+    }
+    document.querySelectorAll("[data-amenity-picker]").forEach((container) => {
+      const currentSelection = container === picker
+        ? selected
+        : [...container.querySelectorAll('input[name="amenities"]:checked')].map((input) => input.value);
+      renderAmenityOptions(container, currentSelection);
+    });
+  }
+  function editRoomAmenity(button) {
+    const option = button.closest(".amenity-option-wrap");
+    const amenity = option.querySelector('input[name="amenities"]').value;
+    option.dataset.originalAmenity = amenity;
+    option.innerHTML = `
+      <div class="amenity-edit-form" data-room-amenity-edit>
+        <input class="amenity-edit-input" type="text" maxlength="60" value="${escapeHtml(amenity)}" aria-label="Новое название удобства">
+        <button class="amenity-custom-submit" type="button" data-save-room-amenity>Сохранить</button>
+        <button class="amenity-custom-cancel" type="button" data-cancel-room-amenity aria-label="Отмена">×</button>
+      </div>`;
+    option.querySelector(".amenity-edit-input").focus();
+    option.querySelector(".amenity-edit-input").select();
+  }
+  async function saveRoomAmenityEdit(button) {
+    const option = button.closest(".amenity-option-wrap");
+    const picker = button.closest("[data-amenity-picker]");
+    const original = option.dataset.originalAmenity;
+    const value = option.querySelector(".amenity-edit-input").value.trim();
+    if (!value) {
+      showToast("Введите название удобства.");
+      return;
+    }
+    if (value.length > 60) {
+      showToast("Название удобства должно быть не длиннее 60 символов.");
+      return;
+    }
+
+    const selected = [...picker.querySelectorAll('input[name="amenities"]:checked')].map((input) => input.value);
+    if (value.toLocaleLowerCase("ru") === original.toLocaleLowerCase("ru")) {
+      selected.push(original);
+    } else {
+      let amenity = [...amenityOptions, ...sharedRoomAmenityOptions]
+        .find((item) => item.toLocaleLowerCase("ru") === value.toLocaleLowerCase("ru"));
+      if (!amenity) {
+        try {
+          const result = await api("/api/admin/room-amenities", {
+            method: "POST",
+            body: JSON.stringify({ name: value }),
+          });
+          amenity = result.amenity.name;
+          sharedRoomAmenityOptions = result.amenities;
+        } catch (error) {
+          handleApiError(error);
+          return;
+        }
+      }
+      if (!selected.some((item) => item.toLocaleLowerCase("ru") === amenity.toLocaleLowerCase("ru"))) {
+        selected.push(amenity);
+      }
+    }
+
+    document.querySelectorAll("[data-amenity-picker]").forEach((container) => {
+      const currentSelection = container === picker
+        ? selected
+        : [...container.querySelectorAll('input[name="amenities"]:checked')].map((input) => input.value);
+      renderAmenityOptions(container, currentSelection);
+    });
   }
   const money = (value) => `${Number(value || 0).toLocaleString("ru-RU")} ₽`;
   const shortMoney = (value) => `${Math.round(Number(value || 0) / 1000)}k`;
@@ -267,12 +345,13 @@
   }
 
   async function initialize() {
-    const [session, dashboard, roomsResult, bookingsResult, guestsResult] = await Promise.all([
+    const [session, dashboard, roomsResult, bookingsResult, guestsResult, amenitiesResult] = await Promise.all([
       api("/api/admin/session"),
       api("/api/admin/dashboard"),
       api("/api/admin/rooms"),
       api("/api/admin/bookings"),
       api("/api/admin/guests"),
+      api("/api/admin/room-amenities"),
     ]);
     const name = session.user.name || session.user.email || "Администратор";
     const adminInitials = initials(name) || "А";
@@ -286,6 +365,7 @@
     rooms = roomsResult.rooms;
     bookings = bookingsResult.bookings;
     guests = guestsResult.guests;
+    sharedRoomAmenityOptions = amenitiesResult.amenities;
     renderStats();
     renderRooms();
     renderBookings();
@@ -501,6 +581,10 @@
       event.preventDefault();
       event.target.closest("[data-custom-amenity-form]").querySelector("[data-save-custom-amenity]").click();
     }
+    if (event.key === "Enter" && event.target.matches(".amenity-edit-input")) {
+      event.preventDefault();
+      event.target.closest("[data-room-amenity-edit]").querySelector("[data-save-room-amenity]").click();
+    }
   });
   byId("roomForm").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -529,6 +613,25 @@
   byId("bookingSearch").addEventListener("input", () => refreshBookings().catch(handleApiError));
   byId("guestSearch").addEventListener("input", () => refreshGuests().catch(handleApiError));
   document.addEventListener("click", (event) => {
+    const editAmenityButton = event.target.closest("[data-edit-room-amenity]");
+    if (editAmenityButton) {
+      editRoomAmenity(editAmenityButton);
+      return;
+    }
+    const saveAmenityEditButton = event.target.closest("[data-save-room-amenity]");
+    if (saveAmenityEditButton) {
+      saveRoomAmenityEdit(saveAmenityEditButton);
+      return;
+    }
+    const cancelAmenityEditButton = event.target.closest("[data-cancel-room-amenity]");
+    if (cancelAmenityEditButton) {
+      const option = cancelAmenityEditButton.closest(".amenity-option-wrap");
+      const picker = cancelAmenityEditButton.closest("[data-amenity-picker]");
+      const selected = [...picker.querySelectorAll('input[name="amenities"]:checked')].map((input) => input.value);
+      selected.push(option.dataset.originalAmenity);
+      renderAmenityOptions(picker, selected);
+      return;
+    }
     const addAmenityButton = event.target.closest("[data-add-custom-amenity]");
     if (addAmenityButton) {
       const picker = addAmenityButton.closest("[data-amenity-picker]");

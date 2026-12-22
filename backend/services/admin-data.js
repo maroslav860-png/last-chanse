@@ -70,6 +70,20 @@ export function buildAdminRoomRecord(id, input, photoLinks) {
   };
 }
 
+export function getAdminRoomAmenityNames(rooms, savedAmenities) {
+  const namesByKey = new Map();
+  for (const amenity of [
+    ...rooms.flatMap((room) => Array.isArray(room.amenities) ? room.amenities : []),
+    ...savedAmenities.map((amenity) => amenity.name),
+  ]) {
+    if (typeof amenity !== "string" || !amenity.trim()) continue;
+    const name = amenity.trim();
+    const key = name.toLocaleLowerCase("ru");
+    if (!namesByKey.has(key)) namesByKey.set(key, name);
+  }
+  return [...namesByKey.values()].sort((left, right) => left.localeCompare(right, "ru"));
+}
+
 export async function readAdminCollections(collections) {
   const records = await prisma.record.findMany({
     where: { collection: { in: collections } },

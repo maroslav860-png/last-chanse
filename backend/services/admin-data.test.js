@@ -4,6 +4,7 @@ import {
   buildAdminRoomRecord,
   filterAdminBookings,
   formatAdminBooking,
+  getAdminRoomAmenityNames,
   getAdminBookingStatus,
   parseAdminRoomInput,
 } from "./admin-data.js";
@@ -55,6 +56,15 @@ test("keeps custom amenities with commas as a single option", () => {
   });
 
   assert.deepEqual(parsed.input.amenities, ["Вид на реку, парк", "Wi-Fi"]);
+});
+
+test("collects unique room amenities for the shared picker", () => {
+  const amenities = getAdminRoomAmenityNames(
+    [{ amenities: ["Wi-Fi", "Личный бассейн"] }, { amenities: ["wi-fi"] }],
+    [{ name: "Панорамный вид" }],
+  );
+
+  assert.deepEqual(amenities, ["Личный бассейн", "Панорамный вид", "Wi-Fi"]);
 });
 
 test("formats a stored booking with its guest, room, and legacy status", () => {
