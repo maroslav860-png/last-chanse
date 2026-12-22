@@ -2,11 +2,13 @@ import { persistRoomPhotoDataUrls, RoomPhotoValidationError } from "../services/
 import { requireAdminApi } from "../middleware/auth.js";
 import {
   createAdminRecord,
+  deleteAdminRoomAmenity,
   deleteAdminRecord,
   buildAdminRoomRecord,
   filterAdminBookings,
   formatAdminBooking,
-  getAdminRoomAmenityNames,
+  getAdminAvailableRoomAmenityNames,
+  defaultRoomAmenityNames,
   getAdminBookingStatus,
   parseAdminRoomInput,
   readAdminCollections,
@@ -159,8 +161,15 @@ export function registerAdminApiRoutes(adminApp) {
   });
 
   adminApp.get(`${apiPrefix}/room-amenities`, requireAdminApi, async (_req, res) => {
-    const { rooms, roomAmenities } = await readAdminCollections(["rooms", "roomAmenities"]);
-    res.json({ amenities: getAdminRoomAmenityNames(rooms, roomAmenities) });
+    const { rooms, roomAmenities, roomAmenityExclusions } = await readAdminCollections([
+      "rooms",
+      "roomAmenities",
+      "roomAmenityExclusions",
+    ]);
+    res.json({
+      amenities: getAdminAvailableRoomAmenityNames(rooms, roomAmenities, roomAmenityExclusions),
+      excludedAmenities: roomAmenityExclusions.map((amenity) => amenity.name),
+    });
   });
 
   adminApp.post(`${apiPrefix}/room-amenities`, requireAdminApi, async (req, res) => {
@@ -169,10 +178,31 @@ export function registerAdminApiRoutes(adminApp) {
       return res.status(400).json({ error: "Название удобства должно содержать от 1 до 60 символов." });
     }
 
-    const { rooms, roomAmenities } = await readAdminCollections(["rooms", "roomAmenities"]);
-    const amenities = getAdminRoomAmenityNames(rooms, roomAmenities);
+    const { rooms, roomAmenities, roomAmenityExclusions } = await readAdminCollections([
+      "rooms",
+      "roomAmenities",
+      "roomAmenityExclusions",
+    ]);
+    const amenities = getAdminAvailableRoomAmenityNames(rooms, roomAmenities, roomAmenityExclusions);
     const existing = amenities.find((amenity) => amenity.toLocaleLowerCase("ru") === name.toLocaleLowerCase("ru"));
     if (existing) return res.json({ amenity: { name: existing }, amenities });
+
+    const matchingExclusions = roomAmenityExclusions.filter((amenity) =>
+      amenity.name.toLocaleLowerCase("ru") === name.toLocaleLowerCase("ru")
+    );
+    if (matchingExclusions.length) {
+      await Promise.all(matchingExclusions.map((amenity) => deleteAdminRecord("roomAmenityExclusions", amenity.id)));
+      const restoredDefault = defaultRoomAmenityNames.find((amenity) =>
+        amenity.toLocaleLowerCase("ru") === name.toLocaleLowerCase("ru")
+      );
+      if (restoredDefault) {
+        return res.json({
+          amenity: { name: restoredDefault },
+          amenities: getAdminAvailableRoomAmenityNames(rooms, roomAmenities, roomAmenityExclusions
+            .filter((amenity) => !matchingExclusions.includes(amenity))),
+        });
+      }
+    }
 
     const slug = getRoomSlug(name);
     let id = slug;
@@ -182,8 +212,21 @@ export function registerAdminApiRoutes(adminApp) {
     await createAdminRecord("roomAmenities", amenity);
     res.status(201).json({
       amenity,
-      amenities: getAdminRoomAmenityNames(rooms, [...roomAmenities, amenity]),
+      amenities: getAdminAvailableRoomAmenityNames(
+        rooms,
+        [...roomAmenities, amenity],
+        roomAmenityExclusions.filter((item) => !matchingExclusions.includes(item)),
+      ),
     });
+  });
+
+  adminApp.delete(`${apiPrefix}/room-amenities/:amenityName`, requireAdminApi, async (req, res) => {
+    const name = String(req.params.amenityName || "").trim();
+    if (!name || name.length > 60) {
+      return res.status(400).json({ error: "Название удобства должно содержать от 1 до 60 символов." });
+    }
+    const result = await deleteAdminRoomAmenity(name);
+    res.json({ success: true, ...result });
   });
 
   adminApp.post(`${apiPrefix}/rooms`, requireAdminApi, async (req, res) => {

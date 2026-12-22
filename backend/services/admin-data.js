@@ -1,5 +1,37 @@
 import { prisma } from "./prisma.js";
 
+export const defaultRoomAmenityNames = [
+  "Двуспальная кровать",
+  "Большая двуспальная кровать",
+  "Дополнительное спальное место",
+  "Спальня и гостиная",
+  "Зона отдыха",
+  "Рабочая зона",
+  "Кондиционер",
+  "Телевизор",
+  "Wi-Fi",
+  "Ванная комната",
+  "Джакузи",
+  "Холодильник",
+  "Мини-бар",
+  "Кухня",
+  "Балкон",
+  "Сейф",
+  "Фен",
+  "Халаты и тапочки",
+  "Кофемашина",
+  "Вид на город",
+  "Вид на море",
+];
+
+const normalizeAmenityName = (name) => String(name || "").trim().toLocaleLowerCase("ru");
+
+function getAmenitySlug(name) {
+  return name.toLocaleLowerCase("ru")
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-|-$/g, "") || "amenity";
+}
+
 export function parseAdminRoomInput(body = {}) {
   body = body && typeof body === "object" ? body : {};
   const name = String(body.name || "").trim();
@@ -82,6 +114,68 @@ export function getAdminRoomAmenityNames(rooms, savedAmenities) {
     if (!namesByKey.has(key)) namesByKey.set(key, name);
   }
   return [...namesByKey.values()].sort((left, right) => left.localeCompare(right, "ru"));
+}
+
+export function getAdminAvailableRoomAmenityNames(rooms, savedAmenities, excludedAmenities = []) {
+  const excludedNames = new Set(excludedAmenities.map((amenity) => normalizeAmenityName(amenity.name)));
+  return [...new Set([...defaultRoomAmenityNames, ...getAdminRoomAmenityNames(rooms, savedAmenities)])]
+    .filter((name) => !excludedNames.has(normalizeAmenityName(name)))
+    .sort((left, right) => left.localeCompare(right, "ru"));
+}
+
+export function removeAdminRoomAmenityFromRoom(room, name) {
+  if (!Array.isArray(room.amenities)) return { room, removedCount: 0 };
+  const amenityKey = normalizeAmenityName(name);
+  const amenities = room.amenities.filter((amenity) => normalizeAmenityName(amenity) !== amenityKey);
+  const removedCount = room.amenities.length - amenities.length;
+  return removedCount ? { room: { ...room, amenities }, removedCount } : { room, removedCount };
+}
+
+export async function deleteAdminRoomAmenity(name) {
+  const { rooms, roomAmenities, roomAmenityExclusions } = await readAdminCollections([
+    "rooms",
+    "roomAmenities",
+    "roomAmenityExclusions",
+  ]);
+  const amenityKey = normalizeAmenityName(name);
+  const roomResults = rooms.map((room) => removeAdminRoomAmenityFromRoom(room, amenityKey));
+  const updatedRooms = roomResults.map((result) => result.room);
+  const changedRooms = roomResults.filter((result) => result.removedCount > 0);
+  const remainingAmenities = roomAmenities.filter((amenity) => normalizeAmenityName(amenity.name) !== amenityKey);
+  const matchingExclusions = roomAmenityExclusions.filter((amenity) => normalizeAmenityName(amenity.name) === amenityKey);
+  const exclusions = matchingExclusions.length
+    ? matchingExclusions
+    : [{ id: getAmenitySlug(name), name }];
+
+  const operations = changedRooms.map(({ room }) => prisma.record.update({
+    where: { collection_id: { collection: "rooms", id: room.id } },
+    data: { payload: JSON.stringify(room) },
+  }));
+  if (roomAmenities.length !== remainingAmenities.length) {
+    const removedIds = roomAmenities
+      .filter((amenity) => normalizeAmenityName(amenity.name) === amenityKey)
+      .map((amenity) => amenity.id);
+    operations.push(prisma.record.deleteMany({
+      where: { collection: "roomAmenities", id: { in: removedIds } },
+    }));
+  }
+  if (!matchingExclusions.length) {
+    let id = getAmenitySlug(name);
+    let suffix = 2;
+    while (roomAmenityExclusions.some((amenity) => amenity.id === id)) id = `${getAmenitySlug(name)}-${suffix++}`;
+    exclusions[0].id = id;
+    operations.push(prisma.record.create({
+      data: { collection: "roomAmenityExclusions", id, payload: JSON.stringify(exclusions[0]) },
+    }));
+  }
+
+  if (operations.length) await prisma.$transaction(operations);
+  const excludedAmenities = [...roomAmenityExclusions.filter((amenity) => normalizeAmenityName(amenity.name) !== amenityKey), exclusions[0]];
+  return {
+    removedFromRooms: changedRooms.reduce((total, result) => total + result.removedCount, 0),
+    amenities: getAdminAvailableRoomAmenityNames(updatedRooms, remainingAmenities, excludedAmenities),
+    excludedAmenities: excludedAmenities.map((amenity) => amenity.name),
+  };
 }
 
 export async function readAdminCollections(collections) {

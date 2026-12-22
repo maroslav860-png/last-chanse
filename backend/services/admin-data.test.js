@@ -4,9 +4,11 @@ import {
   buildAdminRoomRecord,
   filterAdminBookings,
   formatAdminBooking,
+  getAdminAvailableRoomAmenityNames,
   getAdminRoomAmenityNames,
   getAdminBookingStatus,
   parseAdminRoomInput,
+  removeAdminRoomAmenityFromRoom,
 } from "./admin-data.js";
 
 test("parses room edits and rebuilds the record without changing its id", () => {
@@ -77,6 +79,27 @@ test("collects unique room amenities for the shared picker", () => {
   );
 
   assert.deepEqual(amenities, ["Личный бассейн", "Панорамный вид", "Wi-Fi"]);
+});
+
+test("removes an amenity case-insensitively while preserving other room amenities", () => {
+  const result = removeAdminRoomAmenityFromRoom({
+    id: "lux",
+    amenities: ["Зона отдыха", "WI-FI", "Зона отдыха"],
+  }, "зона отдыха");
+
+  assert.equal(result.removedCount, 2);
+  assert.deepEqual(result.room.amenities, ["WI-FI"]);
+});
+
+test("hides excluded default amenities from the shared picker", () => {
+  const amenities = getAdminAvailableRoomAmenityNames(
+    [{ amenities: ["Личный бассейн"] }],
+    [],
+    [{ name: "Зона отдыха" }],
+  );
+
+  assert.ok(amenities.includes("Личный бассейн"));
+  assert.ok(!amenities.includes("Зона отдыха"));
 });
 
 test("formats a stored booking with its guest, room, and legacy status", () => {

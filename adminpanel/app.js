@@ -14,29 +14,6 @@
   let editorPhotoObjectUrls = [];
   let editingRoomId = null;
   let sharedRoomAmenityOptions = [];
-  const amenityOptions = [
-    "Двуспальная кровать",
-    "Большая двуспальная кровать",
-    "Дополнительное спальное место",
-    "Спальня и гостиная",
-    "Зона отдыха",
-    "Рабочая зона",
-    "Кондиционер",
-    "Телевизор",
-    "Wi-Fi",
-    "Ванная комната",
-    "Джакузи",
-    "Холодильник",
-    "Мини-бар",
-    "Кухня",
-    "Балкон",
-    "Сейф",
-    "Фен",
-    "Халаты и тапочки",
-    "Кофемашина",
-    "Вид на город",
-    "Вид на море",
-  ];
 
   const byId = (id) => document.getElementById(id);
   const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
@@ -46,7 +23,7 @@
     .map((button) => button.dataset.amenity);
   function renderAmenityOptions(container, selected = []) {
     const selectedAmenities = new Set(selected);
-    const options = [...new Set([...amenityOptions, ...sharedRoomAmenityOptions, ...selected])];
+    const options = [...new Set([...sharedRoomAmenityOptions, ...selected])];
     container.innerHTML = options.map((amenity) => {
       const isSelected = selectedAmenities.has(amenity);
       return `
@@ -58,6 +35,7 @@
           ${isSelected
     ? `<button type="button" data-edit-room-amenity>Редактировать</button><button type="button" data-remove-room-amenity>Удалить из номера</button>`
     : '<button type="button" data-add-room-amenity>Добавить в номер</button>'}
+          <button type="button" data-delete-room-amenity>Удалить из удобств</button>
         </div>
       </div>`;
     }).join("") + `
@@ -81,7 +59,7 @@
       return;
     }
 
-    const availableOptions = [...amenityOptions, ...sharedRoomAmenityOptions, ...optionButtons.map((button) => button.dataset.amenity)];
+    const availableOptions = [...sharedRoomAmenityOptions, ...optionButtons.map((button) => button.dataset.amenity)];
     let amenity = availableOptions.find((option) => option.toLocaleLowerCase("ru") === value.toLocaleLowerCase("ru"));
     if (!amenity) {
       try {
@@ -137,7 +115,7 @@
     if (value.toLocaleLowerCase("ru") === original.toLocaleLowerCase("ru")) {
       selected.push(original);
     } else {
-      let amenity = [...amenityOptions, ...sharedRoomAmenityOptions]
+      let amenity = [...sharedRoomAmenityOptions]
         .find((item) => item.toLocaleLowerCase("ru") === value.toLocaleLowerCase("ru"));
       if (!amenity) {
         try {
@@ -163,6 +141,32 @@
         : getSelectedAmenityValues(container);
       renderAmenityOptions(container, currentSelection);
     });
+  }
+  async function deleteRoomAmenity(button) {
+    const option = button.closest(".amenity-option-wrap");
+    const name = option.querySelector("[data-amenity-option]").dataset.amenity;
+    if (!window.confirm(`Удалить «${name}» из общего списка удобств и из всех номеров?`)) return;
+
+    let result;
+    try {
+      result = await api(`/api/admin/room-amenities/${encodeURIComponent(name)}`, { method: "DELETE" });
+      sharedRoomAmenityOptions = result.amenities;
+      document.querySelectorAll("[data-amenity-picker]").forEach((picker) => {
+        const selected = getSelectedAmenityValues(picker)
+          .filter((amenity) => amenity.toLocaleLowerCase("ru") !== name.toLocaleLowerCase("ru"));
+        renderAmenityOptions(picker, selected);
+      });
+      showToast("Удобство удалено из общего списка и всех номеров.");
+    } catch (error) {
+      handleApiError(error);
+      return;
+    }
+
+    try {
+      await refreshRooms();
+    } catch (error) {
+      handleApiError(error);
+    }
   }
   const money = (value) => `${Number(value || 0).toLocaleString("ru-RU")} ₽`;
   const shortMoney = (value) => `${Math.round(Number(value || 0) / 1000)}k`;
@@ -639,6 +643,11 @@
     }
     if (!event.target.closest(".amenity-option-menu")) closeAmenityMenus();
 
+    const deleteRoomAmenityButton = event.target.closest("[data-delete-room-amenity]");
+    if (deleteRoomAmenityButton) {
+      deleteRoomAmenity(deleteRoomAmenityButton);
+      return;
+    }
     const removeRoomAmenityButton = event.target.closest("[data-remove-room-amenity]");
     if (removeRoomAmenityButton) {
       const picker = removeRoomAmenityButton.closest("[data-amenity-picker]");
