@@ -134,6 +134,46 @@
             <p class="demo-note"><span>ⓘ</span> Данные загружаются из базы отеля.</p>
           </section>
 
+          <section class="page-section" id="page-room-editor" data-title="Редактирование номера">
+            <div class="room-editor-heading">
+              <button class="button button--secondary" id="roomEditorBack" type="button">← К номерам</button>
+              <div><p class="eyebrow">КАТАЛОГ НОМЕРОВ</p><h1 id="roomEditorTitle">Редактирование номера</h1><p class="heading-subtitle">Просмотрите все фотографии и измените данные номера.</p></div>
+            </div>
+            <form id="roomEditorForm">
+              <div class="room-editor-grid">
+                <section class="panel room-editor-panel">
+                  <h2 class="room-editor-panel__title">Информация о номере</h2>
+                  <div class="form-row">
+                    <label class="form-field">Название номера<input name="name" required maxlength="60"></label>
+                    <label class="form-field">Цена за ночь, ₽<input name="price" type="number" min="1" required></label>
+                  </div>
+                  <div class="form-row">
+                    <label class="form-field">Площадь, м²<input name="area" type="number" min="1" required></label>
+                    <label class="form-field">Вместимость, гостей<input name="guests" type="number" min="1" max="20" required></label>
+                  </div>
+                  <label class="form-field">Краткое описание<textarea name="summary" rows="2" maxlength="200"></textarea></label>
+                  <label class="form-field">Полное описание<textarea name="description" rows="4" maxlength="2000"></textarea></label>
+                  <div class="form-field">
+                    <span>Удобства</span>
+                    <span class="field-hint">Нажмите, чтобы отметить удобства номера.</span>
+                    <div class="amenity-picker" id="roomEditorAmenities" role="group" aria-label="Удобства номера"></div>
+                  </div>
+                </section>
+                <section class="panel room-editor-panel">
+                  <h2 class="room-editor-panel__title">Фотографии номера</h2>
+                  <p class="room-editor-panel__hint">Все фотографии номера. Нажмите ×, чтобы удалить фото; первое фото будет главным.</p>
+                  <div class="room-editor-photos" id="roomEditorPhotos"></div>
+                  <button class="button button--secondary room-editor-add-photo" id="roomEditorAddPhoto" type="button">＋ Добавить фотографии</button>
+                  <input id="roomEditorPhotoInput" class="photo-picker__input" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+                </section>
+              </div>
+              <div class="room-editor-actions">
+                <button class="button button--secondary" id="roomEditorCancel" type="button">Отмена</button>
+                <button class="button button--primary" type="submit">Сохранить изменения</button>
+              </div>
+            </form>
+          </section>
+
           <section class="page-section" id="page-guests" data-title="Гости">
             <div class="page-heading"><div><p class="eyebrow">УПРАВЛЕНИЕ ОТЕЛЕМ</p><h1>Гости</h1><p class="heading-subtitle">Список гостей, которые бронировали номера.</p></div></div>
             <section class="panel full-panel"><div class="list-toolbar"><div><h2 class="section-title">Все гости</h2><p class="section-description">Контактные данные из бронирований</p></div><label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="guestSearch" type="search" placeholder="Поиск по гостям"></label></div><div class="table-scroll"><table><thead><tr><th>ГОСТЬ</th><th>ЭЛЕКТРОННАЯ ПОЧТА</th><th>БРОНИРОВАНИЙ</th><th>ПОСЛЕДНИЙ ЗАЕЗД</th></tr></thead><tbody id="guestsTable"></tbody></table></div><div class="empty-state" id="guestEmpty" hidden>Гости не найдены.</div></section>
@@ -151,7 +191,11 @@
           <label class="form-field">Вместимость, гостей<input name="guests" type="number" min="1" max="20" value="2" required></label>
           <label class="form-field">Краткое описание<textarea name="summary" rows="2" maxlength="200" placeholder="Например, просторный номер с видом на город"></textarea></label>
           <label class="form-field">Полное описание<textarea name="description" rows="4" maxlength="2000" placeholder="Расскажите о номере, кроватях, виде из окна и других особенностях"></textarea></label>
-          <label class="form-field">Удобства <span class="field-hint">Перечислите через запятую</span><input name="amenities" maxlength="1000" placeholder="Wi-Fi, Кондиционер, Балкон"></label>
+          <div class="form-field">
+            <span>Удобства</span>
+            <span class="field-hint">Нажмите, чтобы отметить удобства номера.</span>
+            <div class="amenity-picker" id="roomAmenities" role="group" aria-label="Удобства номера"></div>
+          </div>
           <label class="form-field">Ссылка на главное фото <span class="field-hint">Необязательно, если загружаете фото ниже</span><input name="image" type="text" inputmode="url" autocomplete="url" placeholder="https://сайт.ru/номер.jpg или /images/standatr/фото.webp"></label>
           <label class="form-field">Дополнительные ссылки на фото <span class="field-hint">По одной ссылке на строку</span><textarea name="photos" rows="2" placeholder="https://сайт.ru/номер-2.jpg&#10;/images/standatr/другое-фото.webp"></textarea></label>
           <div class="photo-picker">

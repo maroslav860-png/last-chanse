@@ -10,12 +10,46 @@
   let guestRequestSequence = 0;
   let selectedRoomPhotos = [];
   let roomPhotoObjectUrls = [];
+  let editorRoomPhotos = [];
+  let editorPhotoObjectUrls = [];
   let editingRoomId = null;
+  const amenityOptions = [
+    "Двуспальная кровать",
+    "Большая двуспальная кровать",
+    "Дополнительное спальное место",
+    "Спальня и гостиная",
+    "Зона отдыха",
+    "Рабочая зона",
+    "Кондиционер",
+    "Телевизор",
+    "Wi-Fi",
+    "Ванная комната",
+    "Джакузи",
+    "Холодильник",
+    "Мини-бар",
+    "Кухня",
+    "Балкон",
+    "Сейф",
+    "Фен",
+    "Халаты и тапочки",
+    "Кофемашина",
+    "Вид на город",
+    "Вид на море",
+  ];
 
   const byId = (id) => document.getElementById(id);
   const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[character]);
+  function renderAmenityOptions(container, selected = []) {
+    const selectedAmenities = new Set(selected);
+    const options = [...new Set([...amenityOptions, ...selected])];
+    container.innerHTML = options.map((amenity) => `
+      <label class="amenity-option">
+        <input type="checkbox" name="amenities" value="${escapeHtml(amenity)}" ${selectedAmenities.has(amenity) ? "checked" : ""}>
+        <span>${escapeHtml(amenity)}</span>
+      </label>`).join("");
+  }
   const money = (value) => `${Number(value || 0).toLocaleString("ru-RU")} ₽`;
   const shortMoney = (value) => `${Math.round(Number(value || 0) / 1000)}k`;
   const isImageLink = (value) => {
@@ -236,8 +270,10 @@
   }
 
   function navigate(page) {
+    if (page !== "room-editor" && editingRoomId) resetRoomEditor();
     document.querySelectorAll(".page-section").forEach((section) => section.classList.toggle("is-visible", section.id === `page-${page}`));
-    document.querySelectorAll(".nav-link").forEach((button) => button.classList.toggle("is-active", button.dataset.page === page));
+    const activePage = page === "room-editor" ? "rooms" : page;
+    document.querySelectorAll(".nav-link").forEach((button) => button.classList.toggle("is-active", button.dataset.page === activePage));
     const section = byId(`page-${page}`);
     byId("currentPageLabel").textContent = section?.dataset.title || "Обзор";
     byId("sidebar").classList.remove("is-open");
@@ -251,6 +287,7 @@
     selectedRoomPhotos = [];
     byId("roomPhotosInput").value = "";
     renderRoomPhotoPreviews();
+    renderAmenityOptions(byId("roomAmenities"));
     byId("roomModalTitle").textContent = "Добавить номер";
     byId("roomFormSubmit").textContent = "Добавить номер";
     byId("roomModal").hidden = false;
@@ -261,8 +298,9 @@
     editingRoomId = room.id;
     selectedRoomPhotos = [];
     byId("roomPhotosInput").value = "";
-    byId("roomForm").reset();
-    const form = byId("roomForm");
+    byId("roomEditorPhotoInput").value = "";
+    const form = byId("roomEditorForm");
+    form.reset();
     const photos = [...new Set([room.image, ...(Array.isArray(room.photos) ? room.photos : [])]
       .filter(isImageLink))];
     form.elements.name.value = room.name || "";
@@ -271,14 +309,20 @@
     form.elements.guests.value = room.guests ?? 2;
     form.elements.summary.value = room.summary || "";
     form.elements.description.value = room.description || "";
-    form.elements.amenities.value = Array.isArray(room.amenities) ? room.amenities.join(", ") : "";
-    form.elements.image.value = photos[0] || "";
-    form.elements.photos.value = photos.slice(1).join("\n");
-    renderRoomPhotoPreviews();
-    byId("roomModalTitle").textContent = "Редактировать номер";
-    byId("roomFormSubmit").textContent = "Сохранить изменения";
-    byId("roomModal").hidden = false;
+    editorRoomPhotos = photos;
+    renderAmenityOptions(byId("roomEditorAmenities"), Array.isArray(room.amenities) ? room.amenities : []);
+    renderRoomEditorPhotos();
+    byId("roomEditorTitle").textContent = `Редактировать: ${room.name}`;
+    navigate("room-editor");
     form.elements.name.focus();
+  }
+
+  function resetRoomEditor() {
+    editingRoomId = null;
+    editorRoomPhotos = [];
+    selectedRoomPhotos = [];
+    byId("roomEditorPhotoInput").value = "";
+    renderRoomEditorPhotos();
   }
 
   function closeModal() {
@@ -309,6 +353,80 @@
     byId("addRoomPhoto").addEventListener("click", () => byId("roomPhotosInput").click());
   }
 
+  function renderRoomEditorPhotos() {
+    editorPhotoObjectUrls.forEach((url) => URL.revokeObjectURL(url));
+    editorPhotoObjectUrls = [];
+    const previews = [
+      ...editorRoomPhotos.map((photo, index) => `
+        <div class="room-editor-photo">
+          <img src="${escapeHtml(photo)}" alt="Фото номера ${index + 1}">
+          ${index === 0 ? '<span class="room-editor-photo__primary">Главное фото</span>' : ""}
+          ${index > 0 ? `<button class="room-editor-photo__make-primary" type="button" data-set-main-room-photo="${index}">Сделать главным</button>` : ""}
+          <button class="photo-picker__remove" type="button" data-remove-existing-room-photo="${index}" aria-label="Удалить фото ${index + 1}">×</button>
+        </div>`),
+      ...selectedRoomPhotos.map((file, index) => {
+        const url = URL.createObjectURL(file);
+        editorPhotoObjectUrls.push(url);
+        return `<div class="room-editor-photo">
+          <img src="${url}" alt="Новое фото номера ${index + 1}">
+          <button class="photo-picker__remove" type="button" data-remove-editor-room-photo="${index}" aria-label="Удалить новое фото ${index + 1}">×</button>
+        </div>`;
+      }),
+    ];
+    byId("roomEditorPhotos").innerHTML = previews.length
+      ? previews.join("")
+      : '<p class="room-editor-photos__empty">Фотографий пока нет.</p>';
+    byId("roomEditorAddPhoto").disabled = editorRoomPhotos.length + selectedRoomPhotos.length >= 20;
+  }
+
+  async function saveRoomForm(form, roomId, image, photoLinks) {
+    const data = new FormData(form);
+    const name = String(data.get("name") || "").trim();
+    const price = Number(data.get("price"));
+    const area = Number(data.get("area"));
+    const guests = Number(data.get("guests"));
+    const summary = String(data.get("summary") || "").trim();
+    const description = String(data.get("description") || "").trim();
+    const amenities = [...form.querySelectorAll('input[name="amenities"]:checked')]
+      .map((input) => input.value)
+      .join(", ");
+
+    if (!name || !Number.isFinite(price) || price <= 0 || !Number.isFinite(area) || area <= 0 || !Number.isInteger(guests) || guests < 1 || guests > 20) {
+      showToast("Проверьте название, цену, площадь и вместимость номера.");
+      return;
+    }
+    if ((image && !isImageLink(image)) || photoLinks.some((photo) => !isImageLink(photo))) {
+      showToast("Проверьте ссылки на фотографии номера.");
+      return;
+    }
+    if (Number(Boolean(image)) + photoLinks.length + selectedRoomPhotos.length > 20) {
+      showToast("Можно добавить не более 20 фотографий.");
+      return;
+    }
+
+    try {
+      const uploadedPhotos = await Promise.all(selectedRoomPhotos.map((file) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error(`Не удалось прочитать файл «${file.name}».`));
+        reader.readAsDataURL(file);
+      })));
+      await api(roomId ? `/api/admin/rooms/${encodeURIComponent(roomId)}` : "/api/admin/rooms", {
+        method: roomId ? "PATCH" : "POST",
+        body: JSON.stringify({
+          name, price, area, guests, image, photos: [...photoLinks, ...uploadedPhotos],
+          summary, description, amenities,
+        }),
+      });
+      await Promise.all([refreshRooms(), refreshDashboard()]);
+      if (roomId) navigate("rooms");
+      else closeModal();
+      showToast(roomId ? "Изменения номера сохранены." : "Новый номер добавлен.");
+    } catch (error) {
+      handleApiError(error);
+    }
+  }
+
   document.querySelectorAll(".nav-link").forEach((button) => button.addEventListener("click", () => navigate(button.dataset.page)));
   document.querySelectorAll("[data-go-page]").forEach((button) => button.addEventListener("click", () => navigate(button.dataset.goPage)));
   document.querySelectorAll("[data-open-room]").forEach((button) => button.addEventListener("click", openModal));
@@ -318,6 +436,8 @@
   });
   byId("closeRoomModal").addEventListener("click", closeModal);
   byId("cancelRoom").addEventListener("click", closeModal);
+  byId("roomEditorBack").addEventListener("click", () => navigate("rooms"));
+  byId("roomEditorCancel").addEventListener("click", () => navigate("rooms"));
   byId("roomModal").addEventListener("click", (event) => {
     if (event.target === byId("roomModal")) closeModal();
   });
@@ -337,57 +457,39 @@
     renderRoomPhotoPreviews();
     event.currentTarget.value = "";
   });
+  byId("roomEditorAddPhoto").addEventListener("click", () => byId("roomEditorPhotoInput").click());
+  byId("roomEditorPhotoInput").addEventListener("change", (event) => {
+    const files = [...event.currentTarget.files];
+    const validTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+    const validFiles = files.filter((file) => validTypes.has(file.type) && file.size > 0 && file.size <= 4 * 1024 * 1024);
+    if (validFiles.length !== files.length) {
+      showToast("Выберите JPG, PNG или WebP размером не более 4 МБ.");
+    }
+    const remaining = Math.max(0, 20 - editorRoomPhotos.length - selectedRoomPhotos.length);
+    if (validFiles.length > remaining) {
+      showToast("Можно добавить не более 20 фотографий.");
+    }
+    selectedRoomPhotos = [...selectedRoomPhotos, ...validFiles.slice(0, remaining)];
+    renderRoomEditorPhotos();
+    event.currentTarget.value = "";
+  });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !byId("roomModal").hidden) closeModal();
   });
   byId("roomForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const name = String(data.get("name") || "").trim();
-    const price = Number(data.get("price"));
-    const area = Number(data.get("area"));
-    const guests = Number(data.get("guests"));
     const image = String(data.get("image") || "").trim();
     const photoLinks = String(data.get("photos") || "")
       .split(/\r?\n/)
       .map((photo) => photo.trim())
       .filter(Boolean);
-    const summary = String(data.get("summary") || "").trim();
-    const description = String(data.get("description") || "").trim();
-    const amenities = String(data.get("amenities") || "").trim();
-    if (!name || !Number.isFinite(price) || price <= 0 || !Number.isFinite(area) || area <= 0 || !Number.isInteger(guests) || guests < 1 || guests > 20) {
-      showToast("Проверьте название, цену, площадь и вместимость номера.");
-      return;
-    }
-    if ((image && !isImageLink(image)) || photoLinks.some((photo) => !isImageLink(photo))) {
-      showToast("Укажите для фото ссылку, начинающуюся с / или https://.");
-      return;
-    }
-    if (Number(Boolean(image)) + photoLinks.length + selectedRoomPhotos.length > 20) {
-      showToast("Можно добавить не более 20 фотографий.");
-      return;
-    }
-    try {
-      const uploadedPhotos = await Promise.all(selectedRoomPhotos.map((file) => new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error(`Не удалось прочитать файл «${file.name}».`));
-        reader.readAsDataURL(file);
-      })));
-      const roomId = editingRoomId;
-      await api(roomId ? `/api/admin/rooms/${encodeURIComponent(roomId)}` : "/api/admin/rooms", {
-        method: roomId ? "PATCH" : "POST",
-        body: JSON.stringify({
-          name, price, area, guests, image, photos: [...photoLinks, ...uploadedPhotos],
-          summary, description, amenities,
-        }),
-      });
-      await Promise.all([refreshRooms(), refreshDashboard()]);
-      closeModal();
-      showToast(roomId ? "Изменения номера сохранены." : "Новый номер добавлен.");
-    } catch (error) {
-      handleApiError(error);
-    }
+    saveRoomForm(event.currentTarget, null, image, photoLinks);
+  });
+  byId("roomEditorForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!editingRoomId) return;
+    saveRoomForm(event.currentTarget, editingRoomId, editorRoomPhotos[0] || "", editorRoomPhotos.slice(1));
   });
   document.querySelectorAll(".filter-tab").forEach((button) => button.addEventListener("click", async () => {
     activeFilter = button.dataset.filter;
@@ -401,6 +503,25 @@
   byId("bookingSearch").addEventListener("input", () => refreshBookings().catch(handleApiError));
   byId("guestSearch").addEventListener("input", () => refreshGuests().catch(handleApiError));
   document.addEventListener("click", (event) => {
+    const makePrimaryPhoto = event.target.closest("[data-set-main-room-photo]");
+    if (makePrimaryPhoto) {
+      const [photo] = editorRoomPhotos.splice(Number(makePrimaryPhoto.dataset.setMainRoomPhoto), 1);
+      if (photo) editorRoomPhotos.unshift(photo);
+      renderRoomEditorPhotos();
+      return;
+    }
+    const removeExistingPhoto = event.target.closest("[data-remove-existing-room-photo]");
+    if (removeExistingPhoto) {
+      editorRoomPhotos.splice(Number(removeExistingPhoto.dataset.removeExistingRoomPhoto), 1);
+      renderRoomEditorPhotos();
+      return;
+    }
+    const removeEditorPhoto = event.target.closest("[data-remove-editor-room-photo]");
+    if (removeEditorPhoto) {
+      selectedRoomPhotos.splice(Number(removeEditorPhoto.dataset.removeEditorRoomPhoto), 1);
+      renderRoomEditorPhotos();
+      return;
+    }
     const removePhotoButton = event.target.closest("[data-remove-room-photo]");
     if (removePhotoButton) {
       selectedRoomPhotos.splice(Number(removePhotoButton.dataset.removeRoomPhoto), 1);
