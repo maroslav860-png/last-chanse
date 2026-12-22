@@ -10,11 +10,12 @@ export function parseAdminRoomInput(body = {}) {
   const additionalPhotos = body.photos ?? [];
   const summary = String(body.summary || "").trim();
   const description = String(body.description || "").trim();
-  const amenitiesInput = String(body.amenities || "").trim();
-  const amenities = amenitiesInput
-    .split(/[,;\n]/)
+  const amenities = (Array.isArray(body.amenities)
+    ? body.amenities.map((amenity) => String(amenity))
+    : String(body.amenities || "").split(/[,;\n]/))
     .map((amenity) => amenity.trim())
     .filter(Boolean);
+  const amenitiesInput = amenities.join(", ");
 
   if (!name || name.length > 60 || !Number.isFinite(price) || price <= 0 ||
       !Number.isFinite(area) || area <= 0 || !Number.isInteger(guests) || guests < 1 || guests > 20) {

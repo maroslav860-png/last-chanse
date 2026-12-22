@@ -45,6 +45,18 @@ test("rejects malformed room photos during an edit", () => {
   assert.match(parsed.error, /фотографии номера/i);
 });
 
+test("keeps custom amenities with commas as a single option", () => {
+  const parsed = parseAdminRoomInput({
+    name: "Люкс",
+    price: "8200",
+    area: "38",
+    guests: "3",
+    amenities: ["Вид на реку, парк", "Wi-Fi"],
+  });
+
+  assert.deepEqual(parsed.input.amenities, ["Вид на реку, парк", "Wi-Fi"]);
+});
+
 test("formats a stored booking with its guest, room, and legacy status", () => {
   const booking = formatAdminBooking(
     {

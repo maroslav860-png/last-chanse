@@ -48,7 +48,30 @@
       <label class="amenity-option">
         <input type="checkbox" name="amenities" value="${escapeHtml(amenity)}" ${selectedAmenities.has(amenity) ? "checked" : ""}>
         <span>${escapeHtml(amenity)}</span>
-      </label>`).join("");
+      </label>`).join("") + `
+      <button class="amenity-option-add" type="button" data-add-custom-amenity aria-label="Добавить своё удобство" title="Добавить своё удобство">＋</button>`;
+  }
+  function addCustomAmenity(picker) {
+    const value = picker.querySelector(".amenity-custom-input").value.trim();
+    if (!value) return;
+
+    const checkboxes = [...picker.querySelectorAll('input[name="amenities"]')];
+    const selected = checkboxes.filter((input) => input.checked).map((input) => input.value);
+    const existing = checkboxes.find((input) => input.value.toLocaleLowerCase("ru") === value.toLocaleLowerCase("ru"));
+    if (existing) {
+      if (!existing.checked && selected.length >= 20) {
+        showToast("Можно выбрать не более 20 удобств.");
+        return;
+      }
+      if (!existing.checked) selected.push(existing.value);
+    } else {
+      if (selected.length >= 20) {
+        showToast("Можно выбрать не более 20 удобств.");
+        return;
+      }
+      selected.push(value);
+    }
+    renderAmenityOptions(picker, selected);
   }
   const money = (value) => `${Number(value || 0).toLocaleString("ru-RU")} ₽`;
   const shortMoney = (value) => `${Math.round(Number(value || 0) / 1000)}k`;
@@ -388,8 +411,7 @@
     const summary = String(data.get("summary") || "").trim();
     const description = String(data.get("description") || "").trim();
     const amenities = [...form.querySelectorAll('input[name="amenities"]:checked')]
-      .map((input) => input.value)
-      .join(", ");
+      .map((input) => input.value);
 
     if (!name || !Number.isFinite(price) || price <= 0 || !Number.isFinite(area) || area <= 0 || !Number.isInteger(guests) || guests < 1 || guests > 20) {
       showToast("Проверьте название, цену, площадь и вместимость номера.");
@@ -475,6 +497,10 @@
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !byId("roomModal").hidden) closeModal();
+    if (event.key === "Enter" && event.target.matches(".amenity-custom-input")) {
+      event.preventDefault();
+      event.target.closest("[data-custom-amenity-form]").querySelector("[data-save-custom-amenity]").click();
+    }
   });
   byId("roomForm").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -503,6 +529,30 @@
   byId("bookingSearch").addEventListener("input", () => refreshBookings().catch(handleApiError));
   byId("guestSearch").addEventListener("input", () => refreshGuests().catch(handleApiError));
   document.addEventListener("click", (event) => {
+    const addAmenityButton = event.target.closest("[data-add-custom-amenity]");
+    if (addAmenityButton) {
+      const picker = addAmenityButton.closest("[data-amenity-picker]");
+      if (!picker.querySelector("[data-custom-amenity-form]")) {
+        addAmenityButton.insertAdjacentHTML("beforebegin", `
+          <div class="amenity-custom-form" data-custom-amenity-form>
+            <input class="amenity-custom-input" type="text" maxlength="60" placeholder="Своё удобство" aria-label="Название своего удобства">
+            <button class="amenity-custom-submit" type="button" data-save-custom-amenity>Добавить</button>
+            <button class="amenity-custom-cancel" type="button" data-cancel-custom-amenity aria-label="Отмена">×</button>
+          </div>`);
+      }
+      picker.querySelector(".amenity-custom-input").focus();
+      return;
+    }
+    const saveAmenityButton = event.target.closest("[data-save-custom-amenity]");
+    if (saveAmenityButton) {
+      addCustomAmenity(saveAmenityButton.closest("[data-amenity-picker]"));
+      return;
+    }
+    const cancelAmenityButton = event.target.closest("[data-cancel-custom-amenity]");
+    if (cancelAmenityButton) {
+      cancelAmenityButton.closest("[data-custom-amenity-form]").remove();
+      return;
+    }
     const makePrimaryPhoto = event.target.closest("[data-set-main-room-photo]");
     if (makePrimaryPhoto) {
       const [photo] = editorRoomPhotos.splice(Number(makePrimaryPhoto.dataset.setMainRoomPhoto), 1);
@@ -554,6 +604,5 @@
         .catch(handleApiError);
     }
   });
-
   initialize().catch(handleApiError);
 })();
