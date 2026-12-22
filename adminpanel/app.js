@@ -42,36 +42,46 @@
   const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[character]);
+  const getSelectedAmenityValues = (container) => [...container.querySelectorAll('[data-amenity-option][aria-pressed="true"]')]
+    .map((button) => button.dataset.amenity);
   function renderAmenityOptions(container, selected = []) {
     const selectedAmenities = new Set(selected);
     const options = [...new Set([...amenityOptions, ...sharedRoomAmenityOptions, ...selected])];
-    container.innerHTML = options.map((amenity) => `
+    container.innerHTML = options.map((amenity) => {
+      const isSelected = selectedAmenities.has(amenity);
+      return `
       <div class="amenity-option-wrap">
-        <label class="amenity-option">
-          <input type="checkbox" name="amenities" value="${escapeHtml(amenity)}" ${selectedAmenities.has(amenity) ? "checked" : ""}>
-          <span>${escapeHtml(amenity)}</span>
-        </label>
-        ${!amenityOptions.includes(amenity) && selectedAmenities.has(amenity)
-    ? `<button class="amenity-option-edit" type="button" data-edit-room-amenity aria-label="Изменить удобство ${escapeHtml(amenity)}" title="Изменить удобство">✎</button>`
-    : ""}
-        ${selectedAmenities.has(amenity)
-    ? `<button class="amenity-option-remove" type="button" data-remove-room-amenity aria-label="Убрать удобство ${escapeHtml(amenity)} из этого номера" title="Убрать из этого номера">×</button>`
-    : ""}
-      </div>`).join("") + `
+        <button class="amenity-option" type="button" data-amenity-option data-amenity="${escapeHtml(amenity)}" aria-pressed="${isSelected}" aria-expanded="false">
+          ${escapeHtml(amenity)}
+        </button>
+        <div class="amenity-option-menu" hidden>
+          ${isSelected
+    ? `<button type="button" data-edit-room-amenity>Редактировать</button><button type="button" data-remove-room-amenity>Удалить из номера</button>`
+    : '<button type="button" data-add-room-amenity>Добавить в номер</button>'}
+        </div>
+      </div>`;
+    }).join("") + `
       <button class="amenity-option-add" type="button" data-add-custom-amenity aria-label="Добавить своё удобство" title="Добавить своё удобство">＋</button>`;
+  }
+  function closeAmenityMenus(except = null) {
+    document.querySelectorAll(".amenity-option-menu:not([hidden])").forEach((menu) => {
+      if (menu === except) return;
+      menu.hidden = true;
+      menu.closest(".amenity-option-wrap").querySelector("[data-amenity-option]").setAttribute("aria-expanded", "false");
+    });
   }
   async function addCustomAmenity(picker) {
     const value = picker.querySelector(".amenity-custom-input").value.trim();
     if (!value) return;
 
-    const checkboxes = [...picker.querySelectorAll('input[name="amenities"]')];
-    const selected = checkboxes.filter((input) => input.checked).map((input) => input.value);
+    const optionButtons = [...picker.querySelectorAll("[data-amenity-option]")];
+    const selected = getSelectedAmenityValues(picker);
     if (selected.length >= 20 && !selected.some((amenity) => amenity.toLocaleLowerCase("ru") === value.toLocaleLowerCase("ru"))) {
       showToast("Можно выбрать не более 20 удобств.");
       return;
     }
 
-    const availableOptions = [...amenityOptions, ...sharedRoomAmenityOptions, ...checkboxes.map((input) => input.value)];
+    const availableOptions = [...amenityOptions, ...sharedRoomAmenityOptions, ...optionButtons.map((button) => button.dataset.amenity)];
     let amenity = availableOptions.find((option) => option.toLocaleLowerCase("ru") === value.toLocaleLowerCase("ru"));
     if (!amenity) {
       try {
@@ -92,13 +102,13 @@
     document.querySelectorAll("[data-amenity-picker]").forEach((container) => {
       const currentSelection = container === picker
         ? selected
-        : [...container.querySelectorAll('input[name="amenities"]:checked')].map((input) => input.value);
+        : getSelectedAmenityValues(container);
       renderAmenityOptions(container, currentSelection);
     });
   }
   function editRoomAmenity(button) {
     const option = button.closest(".amenity-option-wrap");
-    const amenity = option.querySelector('input[name="amenities"]').value;
+    const amenity = option.querySelector("[data-amenity-option]").dataset.amenity;
     option.dataset.originalAmenity = amenity;
     option.innerHTML = `
       <div class="amenity-edit-form" data-room-amenity-edit>
@@ -123,7 +133,7 @@
       return;
     }
 
-    const selected = [...picker.querySelectorAll('input[name="amenities"]:checked')].map((input) => input.value);
+    const selected = getSelectedAmenityValues(picker);
     if (value.toLocaleLowerCase("ru") === original.toLocaleLowerCase("ru")) {
       selected.push(original);
     } else {
@@ -150,7 +160,7 @@
     document.querySelectorAll("[data-amenity-picker]").forEach((container) => {
       const currentSelection = container === picker
         ? selected
-        : [...container.querySelectorAll('input[name="amenities"]:checked')].map((input) => input.value);
+        : getSelectedAmenityValues(container);
       renderAmenityOptions(container, currentSelection);
     });
   }
@@ -493,8 +503,7 @@
     const guests = Number(data.get("guests"));
     const summary = String(data.get("summary") || "").trim();
     const description = String(data.get("description") || "").trim();
-    const amenities = [...form.querySelectorAll('input[name="amenities"]:checked')]
-      .map((input) => input.value);
+    const amenities = getSelectedAmenityValues(form);
 
     if (!name || !Number.isFinite(price) || price <= 0 || !Number.isFinite(area) || area <= 0 || !Number.isInteger(guests) || guests < 1 || guests > 20) {
       showToast("Проверьте название, цену, площадь и вместимость номера.");
@@ -579,7 +588,10 @@
     event.currentTarget.value = "";
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !byId("roomModal").hidden) closeModal();
+    if (event.key === "Escape") {
+      closeAmenityMenus();
+      if (!byId("roomModal").hidden) closeModal();
+    }
     if (event.key === "Enter" && event.target.matches(".amenity-custom-input")) {
       event.preventDefault();
       event.target.closest("[data-custom-amenity-form]").querySelector("[data-save-custom-amenity]").click();
@@ -616,12 +628,38 @@
   byId("bookingSearch").addEventListener("input", () => refreshBookings().catch(handleApiError));
   byId("guestSearch").addEventListener("input", () => refreshGuests().catch(handleApiError));
   document.addEventListener("click", (event) => {
+    const amenityButton = event.target.closest("[data-amenity-option]");
+    if (amenityButton) {
+      const menu = amenityButton.closest(".amenity-option-wrap").querySelector(".amenity-option-menu");
+      const willOpen = menu.hidden;
+      closeAmenityMenus(menu);
+      menu.hidden = !willOpen;
+      amenityButton.setAttribute("aria-expanded", String(willOpen));
+      return;
+    }
+    if (!event.target.closest(".amenity-option-menu")) closeAmenityMenus();
+
     const removeRoomAmenityButton = event.target.closest("[data-remove-room-amenity]");
     if (removeRoomAmenityButton) {
       const picker = removeRoomAmenityButton.closest("[data-amenity-picker]");
-      const selected = [...picker.querySelectorAll('input[name="amenities"]:checked')]
-        .filter((input) => input.closest(".amenity-option-wrap") !== removeRoomAmenityButton.closest(".amenity-option-wrap"))
-        .map((input) => input.value);
+      const removedOption = removeRoomAmenityButton.closest(".amenity-option-wrap").querySelector("[data-amenity-option]");
+      const selected = getSelectedAmenityValues(picker)
+        .filter((amenity) => amenity !== removedOption.dataset.amenity);
+      renderAmenityOptions(picker, selected);
+      return;
+    }
+    const addRoomAmenityButton = event.target.closest("[data-add-room-amenity]");
+    if (addRoomAmenityButton) {
+      const picker = addRoomAmenityButton.closest("[data-amenity-picker]");
+      const option = addRoomAmenityButton.closest(".amenity-option-wrap").querySelector("[data-amenity-option]");
+      const selected = getSelectedAmenityValues(picker);
+      if (!selected.includes(option.dataset.amenity)) {
+        if (selected.length >= 20) {
+          showToast("Можно выбрать не более 20 удобств.");
+          return;
+        }
+        selected.push(option.dataset.amenity);
+      }
       renderAmenityOptions(picker, selected);
       return;
     }
@@ -639,7 +677,7 @@
     if (cancelAmenityEditButton) {
       const option = cancelAmenityEditButton.closest(".amenity-option-wrap");
       const picker = cancelAmenityEditButton.closest("[data-amenity-picker]");
-      const selected = [...picker.querySelectorAll('input[name="amenities"]:checked')].map((input) => input.value);
+      const selected = getSelectedAmenityValues(picker);
       selected.push(option.dataset.originalAmenity);
       renderAmenityOptions(picker, selected);
       return;
