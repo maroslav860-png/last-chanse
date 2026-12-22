@@ -105,7 +105,8 @@
       return `<div class="room-gallery room-gallery--empty"><span>Для номера ещё не добавили фото</span></div>`;
     }
 
-    return `<div class="room-gallery${photos.length === 1 ? " room-gallery--single" : ""}">
+    const layoutClass = photos.length === 1 ? " room-gallery--single" : photos.length === 2 ? " room-gallery--double" : "";
+    return `<div class="room-gallery${layoutClass}">
       ${photos.map((photo, index) => `
         <a class="room-photo" href="${escapeHtml(photo)}" target="_blank" rel="noopener noreferrer" aria-label="Открыть фото номера «${escapeHtml(room.name)}», ${index + 1}">
           <img src="${escapeHtml(photo)}" alt="${escapeHtml(room.name)} — фото ${index + 1}" loading="lazy">

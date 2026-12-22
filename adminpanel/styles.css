@@ -167,6 +167,7 @@ td { padding: 13px 12px; border-top: 1px solid #edf0f5; color: #68748a; font-siz
 .room-card:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(42,59,96,.1); }
 .room-gallery { display: grid; height: 210px; grid-template-columns: 1.55fr 1fr; grid-template-rows: repeat(2, minmax(0,1fr)); gap: 7px; padding: 9px; background: #f0f3fa; }
 .room-gallery--single { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+.room-gallery--double .room-photo:nth-child(2) { grid-row: span 2; }
 .room-photo { position: relative; display: block; min-width: 0; min-height: 0; overflow: hidden; border-radius: 8px; background: #e5eaf4; }
 .room-photo:first-child { grid-row: span 2; }
 .room-gallery--single .room-photo:first-child { grid-row: auto; }
