@@ -5,6 +5,9 @@
   <p class="rooms-section__intro">Выберите номер, чтобы посмотреть подробное описание.</p>
 
   <div class="rooms-grid">
+    <% if (!rooms.length) { %>
+      <p class="rooms-section__intro">Номера скоро появятся.</p>
+    <% } %>
     <% rooms.forEach((room) => { %>
       <a class="room-card" href="/rooms/<%= room.id %>" aria-label="Подробнее: <%= room.name %>">
         <img class="room-card__image" src="<%= room.image %>" alt="Номер «<%= room.name %>»" loading="lazy">
@@ -24,7 +27,7 @@
     <% }) %>
   </div>
 
-  <% if (user && user.role !== "admin") { %>
+  <% if (user && user.role !== "admin" && rooms.length) { %>
     <form class="rooms-booking" id="rooms-booking" method="post" action="/booking">
       <h2 class="rooms-booking__title">Выберите даты и номер</h2>
       <div class="rooms-booking__fields">

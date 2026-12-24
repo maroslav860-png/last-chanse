@@ -1,5 +1,4 @@
-
-
+<% const bookingRooms = Array.isArray(rooms) ? rooms : []; %>
 <header class="site-header">
   <div class="site-header__inner">
     <div class="site-header__logo">
@@ -23,14 +22,14 @@
         <a class="site-header__book" href="/login">Вход</a>
         <a class="site-header__register" href="/register">Регистрация</a>
       <% } %>
-      <% if (user && user.role !== "admin") { %>
+      <% if (user && user.role !== "admin" && bookingRooms.length) { %>
         <button class="site-header__book" type="button" data-scroll-booking>Забронировать</button>
       <% } %>
     </div>
   </div>
 </header>
 
-<% if (user && user.role !== "admin") { %>
+<% if (user && user.role !== "admin" && bookingRooms.length) { %>
   <div class="booking-modal" data-booking-modal aria-hidden="true">
     <section class="booking-modal__panel" role="dialog" aria-modal="true" aria-labelledby="booking-title">
       <header class="booking-modal__header">
@@ -70,31 +69,25 @@
             </select>
           </div>
         </div>
-        <input type="hidden" name="roomId" value="standart">
+        <input type="hidden" name="roomId" value="<%= bookingRooms[0].id %>">
         <div class="booking-calendar__legend" aria-label="Обозначения календаря">
           <span><i class="is-green"></i>Свободно</span>
           <span><i class="is-red"></i>Занято</span>
         </div>
         <div class="booking-calendar" data-booking-calendar></div>
         <div class="booking-rooms" data-booking-rooms>
-          <button class="booking-room is-selected" type="button" data-room-id="standart" data-room-price="4500">
-            <img src="/images/standatr/i%20(2).webp" alt="Стандарт">
-            <span><strong>Стандарт</strong><small>4 500 ₽ / ночь</small></span>
-          </button>
-          <button class="booking-room" type="button" data-room-id="premium" data-room-price="7200">
-            <img src="/images/premium/i%20(4).webp" alt="Премиум">
-            <span><strong>Премиум</strong><small>7 200 ₽ / ночь</small></span>
-          </button>
-          <button class="booking-room" type="button" data-room-id="lux" data-room-price="11800">
-            <img src="/images/lux/i%20(6).webp" alt="Люкс">
-            <span><strong>Люкс</strong><small>11 800 ₽ / ночь</small></span>
-          </button>
+          <% bookingRooms.forEach((room, index) => { %>
+            <button class="booking-room<%= index === 0 ? " is-selected" : "" %>" type="button" data-room-id="<%= room.id %>" data-room-price="<%= room.price %>">
+              <img src="<%= room.image %>" alt="<%= room.name %>">
+              <span><strong><%= room.name %></strong><small><%= Number(room.price).toLocaleString("ru-RU") %> ₽ / ночь</small></span>
+            </button>
+          <% }) %>
         </div>
         <div class="booking-modal__message" data-booking-message role="alert" aria-live="assertive"></div>
         <footer class="booking-modal__footer">
           <div class="booking-modal__total">
             Итоговая стоимость
-            <strong data-booking-total>4 500 ₽</strong>
+            <strong data-booking-total><%= Number(bookingRooms[0].price).toLocaleString("ru-RU") %> ₽</strong>
           </div>
           <button class="booking-modal__submit" type="submit">Оформить бронь</button>
         </footer>

@@ -11,6 +11,7 @@ import { registerAuthRoutes } from "./routes/auth.js";
 import { registerBookingRoutes } from "./routes/bookings.js";
 import { registerProfileRoutes } from "./routes/profile.js";
 import { registerRoomRoutes } from "./routes/rooms.js";
+import { getRooms } from "./services/rooms.js";
 
 export const app = express();
 export const adminApp = express();
@@ -63,6 +64,7 @@ function configureApp(server, isAdminServer = false) {
   server.use(loadUser);
   server.use((req, res, next) => {
     res.locals.user = req.user || null;
+    res.locals.rooms = isAdminServer ? [] : getRooms();
     const host = req.hostname;
     const siteOrigin = `${req.protocol}://${host}:${port}`;
     const adminOrigin = `${req.protocol}://${host}:${adminPort}`;

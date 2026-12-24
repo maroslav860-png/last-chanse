@@ -1,6 +1,7 @@
 (() => {
       const modal = document.querySelector("[data-booking-modal]");
       const form = document.querySelector("#booking-form");
+      if (!modal || !form) return;
       const checkIn = document.querySelector("#booking-check-in");
       const checkOut = document.querySelector("#booking-check-out");
       const calendar = document.querySelector("[data-booking-calendar]");
@@ -8,7 +9,8 @@
       const message = document.querySelector("[data-booking-message]");
       let visibleMonth = new Date();
       visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1);
-      let selectedRoom = document.querySelector("[data-room-id].is-selected");
+      let selectedRoom = document.querySelector("[data-booking-rooms] [data-room-id].is-selected")
+        || document.querySelector("[data-booking-rooms] [data-room-id]");
       let rangeStart = null;
       let rangeEnd = null;
       let occupiedDates = new Set();
@@ -53,7 +55,7 @@
         const start = fromIso(checkIn.value);
         const end = fromIso(checkOut.value);
         const nights = start && end ? Math.ceil((end - start) / 86400000) : 0;
-        const price = Number(selectedRoom?.dataset.roomPrice || 4500);
+        const price = Number(selectedRoom?.dataset.roomPrice || 0);
         total.textContent = nights > 0 ? formatMoney(price * nights) : formatMoney(price);
       }
 
@@ -115,7 +117,7 @@
           form.elements.adults.value = roomsBookingForm.elements.adults.value;
           form.elements.children.value = roomsBookingForm.elements.children.value;
 
-          const roomButton = document.querySelector(`[data-room-id="${roomsBookingForm.elements.roomId.value}"]`);
+          const roomButton = document.querySelector(`[data-booking-rooms] [data-room-id="${roomsBookingForm.elements.roomId.value}"]`);
           if (roomButton) roomButton.click();
 
           rangeStart = fromIso(checkIn.value);
@@ -141,12 +143,12 @@
         button.addEventListener("click", () => {
           openModal();
           const roomId = button.dataset.openRoomBooking;
-          const roomButton = document.querySelector(`[data-room-id="${roomId}"]`);
+          const roomButton = document.querySelector(`[data-booking-rooms] [data-room-id="${roomId}"]`);
           if (roomButton) roomButton.click();
         });
       });
 
-      loadAvailability(selectedRoom?.dataset.roomId || "standart");
+      if (selectedRoom) loadAvailability(selectedRoom.dataset.roomId);
       document.querySelector("[data-close-booking]").addEventListener("click", closeModal);
       modal.addEventListener("click", (event) => { if (event.target === modal) closeModal(); });
       document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeModal(); });
@@ -196,9 +198,9 @@
         updateTotal();
       });
 
-      document.querySelectorAll("[data-room-id]").forEach((button) => {
+      document.querySelectorAll("[data-booking-rooms] [data-room-id]").forEach((button) => {
         button.addEventListener("click", () => {
-          document.querySelectorAll("[data-room-id]").forEach((item) => item.classList.remove("is-selected"));
+          document.querySelectorAll("[data-booking-rooms] [data-room-id]").forEach((item) => item.classList.remove("is-selected"));
           button.classList.add("is-selected");
           selectedRoom = button;
           form.elements.roomId.value = button.dataset.roomId;

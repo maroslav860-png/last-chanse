@@ -5,7 +5,7 @@ import { getSiteUrl } from "../services/urls.js";
 
 export function registerRoomRoutes(app, adminApp) {
   app.get("/", (_req, res) => {
-    res.render("glava", { rooms: getRooms() });
+    res.render("glava");
   });
 
   app.get("/about", (_req, res) => {
