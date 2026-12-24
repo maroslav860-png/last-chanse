@@ -193,7 +193,7 @@ export async function readAdminCollections(collections) {
 
 export function getAdminBookingStatus(status) {
   if (status === "cancelled" || status === "Отменено") return "Отменено";
-  if (status === "confirmed" || status === "Подтверждено") return "Подтверждено";
+  if (status === "active" || status === "confirmed" || status === "Подтверждено") return "Подтверждено";
   return "Ожидает";
 }
 
@@ -215,10 +215,44 @@ export function formatAdminBooking(booking, usersById, roomsById) {
   };
 }
 
-export function filterAdminBookings(bookings, { status = "all", search = "" } = {}) {
+function formatLocalDate(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function getBookingPeriodRange(period, now) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (period === "today") {
+    const date = formatLocalDate(today);
+    return { startDate: date, endDate: date };
+  }
+  if (period === "week") {
+    const daysSinceMonday = (today.getDay() + 6) % 7;
+    const monday = new Date(today);
+    monday.setDate(today.getDate() - daysSinceMonday);
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    return { startDate: formatLocalDate(monday), endDate: formatLocalDate(sunday) };
+  }
+  if (period === "month") {
+    return {
+      startDate: formatLocalDate(new Date(today.getFullYear(), today.getMonth(), 1)),
+      endDate: formatLocalDate(new Date(today.getFullYear(), today.getMonth() + 1, 0)),
+    };
+  }
+  return null;
+}
+
+export function filterAdminBookings(bookings, {
+  status = "all",
+  search = "",
+  period = "all",
+  now = new Date(),
+} = {}) {
   const normalizedSearch = search.trim().toLocaleLowerCase("ru");
+  const dateRange = getBookingPeriodRange(period, now);
   return bookings.filter((booking) =>
     (status === "all" || booking.status === status) &&
+    (!dateRange || (booking.checkIn >= dateRange.startDate && booking.checkIn <= dateRange.endDate)) &&
     `${booking.name} ${booking.email} ${booking.roomName}`
       .toLocaleLowerCase("ru")
       .includes(normalizedSearch)

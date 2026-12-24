@@ -48,6 +48,7 @@ export function registerProfileRoutes(app) {
     const patronymic = String(req.body.patronymic || "").trim();
     const birthDate = String(req.body.birthDate || "").trim();
     const phone = String(req.body.phone || "").trim();
+    const email = String(req.body.email || "").trim().toLowerCase();
     const avatar = String(req.body.avatar || "").trim();
 
     if (!lastName || !firstName) return res.status(400).send("Введите фамилию и имя.");
@@ -66,16 +67,23 @@ export function registerProfileRoutes(app) {
     if (avatar.startsWith("data:image/") && avatar.length > 1500000) {
       return res.status(400).send("Размер аватара слишком большой.");
     }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).send("Введите корректную электронную почту.");
+    }
 
     const users = readData("users");
     const user = users.find((item) => item.id === req.user.id);
     if (!user) return res.status(404).send("Пользователь не найден");
+    if (email && users.some((item) => item.id !== user.id && item.email === email)) {
+      return res.status(409).send("Эта электронная почта уже используется другим пользователем.");
+    }
 
     user.lastName = lastName;
     user.firstName = firstName;
     user.patronymic = patronymic;
     user.birthDate = birthDate;
     user.phone = phone;
+    user.email = email;
     user.name = `${lastName} ${firstName}`.trim();
     if (avatar) user.avatar = avatar;
     writeData("users", users);

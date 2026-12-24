@@ -11,7 +11,6 @@
       <a href="<%= siteUrl %>/#rooms">Номера и цены</a>
       <% if (user && user.role !== "admin") { %><a href="/my-bookings">Бронирования</a><% } %>
       <% if (user && user.role === "admin") { %><a href="<%= adminPanelUrl %>">Админ-панель</a><% } %>
-      <a href="<%= siteUrl %>/contacts">Контакты</a>
     </nav>
 
     <div class="site-header__actions">
@@ -91,7 +90,7 @@
             <span><strong>Люкс</strong><small>11 800 ₽ / ночь</small></span>
           </button>
         </div>
-        <div class="booking-modal__message" data-booking-message></div>
+        <div class="booking-modal__message" data-booking-message role="alert" aria-live="assertive"></div>
         <footer class="booking-modal__footer">
           <div class="booking-modal__total">
             Итоговая стоимость

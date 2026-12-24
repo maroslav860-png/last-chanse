@@ -80,7 +80,7 @@
                 <input name="phone" type="tel" value="<%= profileUser.phone || "" %>" autocomplete="tel" placeholder="+7 (999) 000-00-00">
               </label>
               <label>Электронная почта
-                <input value="<%= profileUser.email || "" %>" placeholder="<%= profileUser.email ? "" : "Мессенджер не предоставил почту" %>" disabled>
+                <input name="email" type="email" value="<%= profileUser.email || "" %>" autocomplete="email" placeholder="Введите электронную почту">
               </label>
             </div>
             <input class="profile-form__avatar" id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden aria-label="Выбрать фото профиля">

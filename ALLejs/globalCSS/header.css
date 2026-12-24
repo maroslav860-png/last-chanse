@@ -696,14 +696,34 @@
   }
 
   .booking-modal__message {
+    min-height: 22px;
     padding: 12px 28px 0;
     color: #39743a;
     font-weight: 700;
   }
 
+  .booking-modal__message.is-error {
+    color: #b43e33;
+  }
+
+  .booking-modal__message.is-visible {
+    animation: booking-message-alert 380ms ease-out;
+  }
+
+  @keyframes booking-message-alert {
+    0% { opacity: 0; transform: translateY(5px) scale(.97); }
+    55% { opacity: 1; transform: translateY(-1px) scale(1.02); }
+    75% { transform: translateX(-2px); }
+    100% { transform: translateX(0); }
+  }
+
   @keyframes booking-fade-in {
     from { opacity: 0; }
     to { opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .booking-modal__message.is-visible { animation: none; }
   }
 
   @media (max-width: 760px) {

@@ -5,6 +5,7 @@
   let recentBookings = [];
   let stats = { pendingBookings: 0, revenueHistory: [] };
   let activeFilter = "all";
+  let activeDateFilter = "today";
   let toastTimer;
   let bookingRequestSequence = 0;
   let guestRequestSequence = 0;
@@ -229,7 +230,6 @@
       ${withGuests ? `<td>${escapeHtml(booking.guests)} чел.</td>` : ""}
       <td><span class="price-cell">${escapeHtml(money(booking.price))}</span></td>
       <td><span class="status status--${statusClass(booking.status)}">${escapeHtml(booking.status)}</span></td>
-      <td>${booking.status === "Ожидает" ? `<button class="row-action" type="button" data-confirm-booking="${escapeHtml(booking.id)}" aria-label="Подтвердить бронирование">✓</button>` : ""}</td>
     </tr>`;
 
   function renderBookings() {
@@ -344,6 +344,7 @@
     const requestSequence = ++bookingRequestSequence;
     const params = new URLSearchParams({
       status: activeFilter,
+      period: activeDateFilter,
       search: byId("bookingSearch").value.trim(),
     });
     const result = await api(`/api/admin/bookings?${params}`);
@@ -620,9 +621,18 @@
     if (!editingRoomId) return;
     saveRoomForm(event.currentTarget, editingRoomId, editorRoomPhotos[0] || "", editorRoomPhotos.slice(1));
   });
-  document.querySelectorAll(".filter-tab").forEach((button) => button.addEventListener("click", async () => {
+  document.querySelectorAll("[data-filter]").forEach((button) => button.addEventListener("click", async () => {
     activeFilter = button.dataset.filter;
-    document.querySelectorAll(".filter-tab").forEach((tab) => tab.classList.toggle("is-selected", tab === button));
+    document.querySelectorAll("[data-filter]").forEach((tab) => tab.classList.toggle("is-selected", tab === button));
+    try {
+      await refreshBookings();
+    } catch (error) {
+      handleApiError(error);
+    }
+  }));
+  document.querySelectorAll("[data-date-filter]").forEach((button) => button.addEventListener("click", async () => {
+    activeDateFilter = button.dataset.dateFilter;
+    document.querySelectorAll("[data-date-filter]").forEach((tab) => tab.classList.toggle("is-selected", tab === button));
     try {
       await refreshBookings();
     } catch (error) {
@@ -738,16 +748,6 @@
     if (removePhotoButton) {
       selectedRoomPhotos.splice(Number(removePhotoButton.dataset.removeRoomPhoto), 1);
       renderRoomPhotoPreviews();
-      return;
-    }
-    const confirmButton = event.target.closest("[data-confirm-booking]");
-    if (confirmButton) {
-      api(`/api/admin/bookings/${encodeURIComponent(confirmButton.dataset.confirmBooking)}`, {
-        method: "PATCH",
-        body: JSON.stringify({ status: "confirmed" }),
-      }).then(() => Promise.all([refreshBookings(), refreshDashboard()]))
-        .then(() => showToast("Бронирование подтверждено."))
-        .catch(handleApiError);
       return;
     }
     const editButton = event.target.closest("[data-edit-room]");

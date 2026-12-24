@@ -36,6 +36,19 @@
       const fromIso = (value) => value ? new Date(`${value}T12:00:00`) : null;
       const formatMoney = (value) => `${value.toLocaleString("ru-RU")} ₽`;
 
+      function showBookingMessage(text, isError = false) {
+        message.textContent = text;
+        message.classList.toggle("is-error", isError);
+        message.classList.remove("is-visible");
+        void message.offsetWidth;
+        message.classList.add("is-visible");
+      }
+
+      function clearBookingMessage() {
+        message.textContent = "";
+        message.classList.remove("is-visible", "is-error");
+      }
+
       function updateTotal() {
         const start = fromIso(checkIn.value);
         const end = fromIso(checkOut.value);
@@ -77,6 +90,7 @@
       }
 
       function openModal() {
+        clearBookingMessage();
         modal.classList.add("is-open");
         modal.setAttribute("aria-hidden", "false");
         document.body.style.overflow = "hidden";
@@ -151,7 +165,7 @@
         if (!button || button.disabled) return;
         const date = fromIso(button.dataset.calendarDate);
         if (occupiedDates.has(button.dataset.calendarDate)) {
-          message.textContent = "Эта дата уже забронирована.";
+          showBookingMessage("На эту дату уже есть бронь. Выберите другую.", true);
           return;
         }
         if (!rangeStart || rangeEnd) {
@@ -159,23 +173,23 @@
           rangeEnd = null;
           checkIn.value = button.dataset.calendarDate;
           checkOut.value = "";
-          message.textContent = "";
+          clearBookingMessage();
         } else {
           if (date <= rangeStart) {
             rangeStart = date;
             checkIn.value = button.dataset.calendarDate;
             checkOut.value = "";
-            message.textContent = "";
+            clearBookingMessage();
           } else {
             for (let cursor = new Date(rangeStart); cursor < date; cursor.setDate(cursor.getDate() + 1)) {
               if (occupiedDates.has(toIso(cursor))) {
-                message.textContent = "Выберите диапазон, который не включает занятые даты.";
+                showBookingMessage("В выбранном диапазоне есть занятые даты. Выберите другие даты.", true);
                 return;
               }
             }
             rangeEnd = date;
             checkOut.value = button.dataset.calendarDate;
-            message.textContent = "";
+            clearBookingMessage();
           }
         }
         renderCalendar();
@@ -213,7 +227,7 @@
 
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
-        message.textContent = "";
+        clearBookingMessage();
         const response = await fetch("/booking", {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded", "X-Requested-With": "XMLHttpRequest" },
@@ -223,7 +237,7 @@
           window.location.href = "/my-bookings?created=1";
         } else {
           const data = await response.json().catch(() => null);
-          message.textContent = data?.error || "Проверьте даты и заполните все поля.";
+          showBookingMessage(data?.error || "Проверьте даты и заполните все поля.", true);
         }
       });
     })();

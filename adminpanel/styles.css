@@ -152,6 +152,9 @@ td { padding: 13px 12px; border-top: 1px solid #edf0f5; color: #68748a; font-siz
 
 .full-panel { margin-top: 4px; }
 .list-toolbar { display: flex; min-height: 70px; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 18px; }
+.booking-filter-groups { display: grid; gap: 7px; }
+.booking-filter-row { display: flex; align-items: center; gap: 9px; }
+.booking-filter-label { width: 43px; color: #8791a4; font-size: 10px; font-weight: 700; }
 .filter-tabs { display: flex; flex-wrap: wrap; gap: 5px; }
 .filter-tab { padding: 8px 11px; border: 0; border-radius: 7px; background: transparent; color: #778398; font-size: 11px; }
 .filter-tab.is-selected { background: #edf2ff; color: var(--gold-dark); font-weight: 700; }
@@ -286,6 +289,8 @@ td { padding: 13px 12px; border-top: 1px solid #edf0f5; color: #68748a; font-siz
   .occupancy-content { justify-content: center; gap: 35px; }
   .list-toolbar { align-items: flex-start; flex-direction: column; }
   .search-field { width: 100%; }
+  .booking-filter-row { align-items: flex-start; flex-direction: column; gap: 3px; }
+  .booking-filter-label { width: auto; }
   .rooms-grid { grid-template-columns: 1fr; }
   .room-gallery { height: 210px; }
   .room-editor-heading { flex-direction: column; gap: 13px; }

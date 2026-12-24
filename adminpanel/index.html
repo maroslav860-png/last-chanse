@@ -122,8 +122,14 @@
           <section class="page-section" id="page-bookings" data-title="Бронирования">
             <div class="page-heading"><div><p class="eyebrow">УПРАВЛЕНИЕ ОТЕЛЕМ</p><h1>Бронирования</h1><p class="heading-subtitle">Отслеживайте заезды, выезды и статусы броней.</p></div></div>
             <section class="panel full-panel">
-              <div class="list-toolbar"><div class="filter-tabs" role="group" aria-label="Фильтр бронирований"><button class="filter-tab is-selected" data-filter="all" type="button">Все</button><button class="filter-tab" data-filter="Подтверждено" type="button">Подтверждены</button><button class="filter-tab" data-filter="Ожидает" type="button">Ожидают</button><button class="filter-tab" data-filter="Отменено" type="button">Отменены</button></div><label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="bookingSearch" type="search" placeholder="Поиск по гостям"></label></div>
-              <div class="table-scroll"><table><thead><tr><th>ГОСТЬ</th><th>НОМЕР</th><th>ЗАЕЗД — ВЫЕЗД</th><th>ГОСТИ</th><th>СТОИМОСТЬ</th><th>СТАТУС</th><th></th></tr></thead><tbody id="allBookings"></tbody></table></div>
+              <div class="list-toolbar">
+                <div class="booking-filter-groups">
+                  <div class="booking-filter-row"><span class="booking-filter-label">Период</span><div class="filter-tabs" role="group" aria-label="Период заезда"><button class="filter-tab is-selected" data-date-filter="today" type="button">Сегодня</button><button class="filter-tab" data-date-filter="week" type="button">Эта неделя</button><button class="filter-tab" data-date-filter="month" type="button">Этот месяц</button></div></div>
+                  <div class="booking-filter-row"><span class="booking-filter-label">Статус</span><div class="filter-tabs" role="group" aria-label="Статус бронирования"><button class="filter-tab is-selected" data-filter="all" type="button">Все</button><button class="filter-tab" data-filter="Подтверждено" type="button">Подтверждены</button><button class="filter-tab" data-filter="Ожидает" type="button">Ожидают</button><button class="filter-tab" data-filter="Отменено" type="button">Отменены</button></div></div>
+                </div>
+                <label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="bookingSearch" type="search" placeholder="Поиск по гостям"></label>
+              </div>
+              <div class="table-scroll"><table><thead><tr><th>ГОСТЬ</th><th>НОМЕР</th><th>ЗАЕЗД — ВЫЕЗД</th><th>ГОСТИ</th><th>СТОИМОСТЬ</th><th>СТАТУС</th></tr></thead><tbody id="allBookings"></tbody></table></div>
               <div class="empty-state" id="bookingEmpty" hidden>Бронирования не найдены.</div>
             </section>
           </section>

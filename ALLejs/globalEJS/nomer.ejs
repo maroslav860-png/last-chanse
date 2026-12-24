@@ -44,7 +44,7 @@
               <li><%= amenity %></li>
             <% }) %>
           </ul>
-          <% if (user && user.role !== "admin" && !ownReview) { %>
+          <% if (user && user.role !== "admin") { %>
             <button class="room-detail__book" type="button" data-open-room-booking="<%= room.id %>">Забронировать</button>
           <% } %>
         </section>

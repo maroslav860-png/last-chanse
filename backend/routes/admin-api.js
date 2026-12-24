@@ -17,6 +17,7 @@ import {
 
 const apiPrefix = "/api/admin";
 const allowedBookingStatuses = new Set(["all", "Ожидает", "Подтверждено", "Отменено"]);
+const allowedBookingPeriods = new Set(["today", "week", "month"]);
 
 function getBookings(data) {
   const usersById = new Map(data.users.map((user) => [user.id, user]));
@@ -114,20 +115,21 @@ export function registerAdminApiRoutes(adminApp) {
 
   adminApp.get(`${apiPrefix}/bookings`, requireAdminApi, async (req, res) => {
     const status = String(req.query.status || "all");
+    const period = String(req.query.period || "today");
     const search = String(req.query.search || "");
-    if (!allowedBookingStatuses.has(status) || search.length > 100) {
+    if (!allowedBookingStatuses.has(status) || !allowedBookingPeriods.has(period) || search.length > 100) {
       return res.status(400).json({ error: "Некорректный фильтр бронирований." });
     }
 
     const data = await readAdminCollections(["bookings", "rooms", "users"]);
-    const bookings = filterAdminBookings(getBookings(data), { status, search });
+    const bookings = filterAdminBookings(getBookings(data), { status, search, period });
     res.json({ bookings });
   });
 
   adminApp.patch(`${apiPrefix}/bookings/:bookingId`, requireAdminApi, async (req, res) => {
     const status = req.body?.status;
-    if (status !== "confirmed" && status !== "cancelled") {
-      return res.status(400).json({ error: "Допустимый статус: confirmed или cancelled." });
+    if (status !== "cancelled") {
+      return res.status(400).json({ error: "Администратор может только отменить бронирование." });
     }
 
     const { bookings } = await readAdminCollections(["bookings"]);

@@ -127,7 +127,7 @@ test("formats a stored booking with its guest, room, and legacy status", () => {
     checkOut: "",
     guests: 3,
     price: 12000,
-    status: "Ожидает",
+    status: "Подтверждено",
     createdAt: "",
   });
 });
@@ -145,8 +145,24 @@ test("filters bookings by status and Russian search text", () => {
   assert.deepEqual(filterAdminBookings(bookings, { search: "неизвестно" }), []);
 });
 
+test("filters bookings by check-in date for today, the current week, and month", () => {
+  const bookings = [
+    { checkIn: "2026-04-15", status: "Подтверждено", name: "Сегодня", email: "", roomName: "" },
+    { checkIn: "2026-04-19", status: "Подтверждено", name: "Воскресенье", email: "", roomName: "" },
+    { checkIn: "2026-04-20", status: "Подтверждено", name: "Следующая неделя", email: "", roomName: "" },
+    { checkIn: "2026-04-30", status: "Подтверждено", name: "Конец месяца", email: "", roomName: "" },
+    { checkIn: "2026-03-31", status: "Подтверждено", name: "Прошлый месяц", email: "", roomName: "" },
+  ];
+  const now = new Date(2026, 3, 15, 12);
+
+  assert.deepEqual(filterAdminBookings(bookings, { period: "today", now }), [bookings[0]]);
+  assert.deepEqual(filterAdminBookings(bookings, { period: "week", now }), [bookings[0], bookings[1]]);
+  assert.deepEqual(filterAdminBookings(bookings, { period: "month", now }), bookings.slice(0, 4));
+});
+
 test("maps stored booking statuses for the admin panel", () => {
   assert.equal(getAdminBookingStatus("cancelled"), "Отменено");
   assert.equal(getAdminBookingStatus("confirmed"), "Подтверждено");
-  assert.equal(getAdminBookingStatus("active"), "Ожидает");
+  assert.equal(getAdminBookingStatus("active"), "Подтверждено");
+  assert.equal(getAdminBookingStatus("pending"), "Ожидает");
 });
